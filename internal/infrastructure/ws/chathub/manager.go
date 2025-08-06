@@ -1,14 +1,14 @@
 package chathub
 
 import (
+	"awesome-chat/internal/domain/app/ports"
+	chathubErrors "awesome-chat/internal/infrastructure/ws/chathub/errors"
 	"context"
 	"errors"
+	"github.com/gorilla/websocket"
 	"net/http"
 	"sync"
 	"sync/atomic"
-
-	"awesome-chat/internal/domain/app/ports"
-	"github.com/gorilla/websocket"
 )
 
 type ClientManager struct {
@@ -17,17 +17,22 @@ type ClientManager struct {
 	chatClients map[string]map[string]*Client
 	upgrader    *websocket.Upgrader
 
+	opChan     chan Operation
 	broadcast  chan Message
 	register   chan *Client
 	unregister chan *Client
 	errChan    chan error
+
+	opHandler operationHandler
 
 	mu       sync.RWMutex
 	wg       sync.WaitGroup
 	isClosed atomic.Bool
 }
 
-func NewClientManager(log ports.Logger) *ClientManager {
+func NewClientManager(
+	log ports.Logger,
+) *ClientManager {
 	return &ClientManager{
 		log:         log,
 		chatClients: make(map[string]map[string]*Client),
@@ -38,11 +43,16 @@ func NewClientManager(log ports.Logger) *ClientManager {
 				return true
 			},
 		},
-		broadcast:  make(chan Message, 100),
-		register:   make(chan *Client, 100),
-		unregister: make(chan *Client, 100),
-		errChan:    make(chan error, 100),
+		opChan:     make(chan Operation, chanBuff),
+		broadcast:  make(chan Message, chanBuff),
+		register:   make(chan *Client, chanBuff),
+		unregister: make(chan *Client, chanBuff),
+		errChan:    make(chan error, chanBuff),
 	}
+}
+
+func (m *ClientManager) MustOperationHandler(handler operationHandler) {
+	m.opHandler = handler
 }
 
 func (m *ClientManager) HandleWebSocket(
@@ -65,7 +75,7 @@ func (m *ClientManager) HandleWebSocket(
 		return err
 	}
 
-	client := NewClient(m.log, socket, userID, chatIDs...)
+	client := NewClient(m.log, socket, userID, m.opChan, chatIDs...)
 	m.log.Info("new client created", "client_id", client.id)
 
 	select {
@@ -87,6 +97,7 @@ func (m *ClientManager) HandleWebSocket(
 		return ctx.Err()
 	}
 }
+
 func (m *ClientManager) registerClient(client *Client) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -132,6 +143,15 @@ func (m *ClientManager) broadcastToClients(message Message) {
 		"content_length", len(message.Content))
 
 	for id, client := range clients {
+		if client.isClosed.Load() {
+			m.log.Debug("skipping message for client",
+				"client_id", id,
+				"chat_id", message.ChatID,
+				"queue_size", len(client.send),
+				"details", "client is closed",
+			)
+			continue
+		}
 		select {
 		case client.send <- msg:
 			m.log.Debug("message queued for client",
@@ -179,6 +199,41 @@ func (m *ClientManager) Start(ctx context.Context) error {
 			_ = client.Close()
 		case message := <-m.broadcast:
 			m.broadcastToClients(message)
+		case op := <-m.opChan:
+			opResp := m.opHandler.Handle(op.Ctx, op.Data)
+			if opResp.Error != nil {
+				m.log.Error("operation error",
+					"client_id", op.ClientID, "error", opResp.Error.Error(), "retries", op.Retries,
+				)
+				switch {
+				case errors.Is(opResp.Error, context.Canceled):
+					op.RespChan <- opResp
+				case errors.Is(opResp.Error, context.DeadlineExceeded):
+					op.RespChan <- opResp
+				case errors.Is(opResp.Error, chathubErrors.ErrUnsupportedOp):
+					op.RespChan <- opResp
+				case errors.Is(opResp.Error, chathubErrors.ErrInvalidOpFormat):
+					op.RespChan <- opResp
+				default:
+					if op.Retries < 3 {
+						op.Retries++
+						select {
+						case m.opChan <- op:
+							m.log.Debug("retrying operation",
+								"client_id", op.ClientID, "retries", op.Retries,
+							)
+							continue
+						case <-ctx.Done():
+							return ctx.Err()
+						}
+					} else {
+						m.log.Error("operation ",
+							"operation_details", op, "last_error", opResp.Error.Error(),
+						)
+						op.RespChan <- opResp
+					}
+				}
+			}
 		}
 	}
 }
@@ -188,9 +243,10 @@ func (m *ClientManager) Shutdown(ctx context.Context) error {
 		return nil
 	}
 
-	close(m.broadcast)
 	close(m.register)
 	close(m.unregister)
+	close(m.opChan)
+	close(m.broadcast)
 	close(m.errChan)
 
 	done := make(chan struct{})
