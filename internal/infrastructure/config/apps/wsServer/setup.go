@@ -2,6 +2,7 @@ package wsServer
 
 import (
 	"awesome-chat/internal/infrastructure/config/http"
+	"awesome-chat/internal/infrastructure/config/redis"
 	"github.com/ilyakaznacheev/cleanenv"
 	"os"
 )
@@ -9,8 +10,9 @@ import (
 const basicConfigPath = "./configs/ws-server/prod.yaml"
 
 type Config struct {
-	AppEnv     string      `yaml:"app_env" env-default:"prod"`
-	HTTPServer http.Config `yaml:"http"`
+	AppEnv     string       `yaml:"app_env" env-default:"prod"`
+	HTTPServer http.Config  `yaml:"http"`
+	Redis      redis.Config `yaml:"redis"`
 }
 
 func NewConfig() *Config {
