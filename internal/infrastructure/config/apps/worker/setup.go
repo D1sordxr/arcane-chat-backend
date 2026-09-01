@@ -1,30 +1,24 @@
 package worker
 
 import (
-	"awesome-chat/internal/infrastructure/config/postgres"
-	"awesome-chat/internal/infrastructure/config/redis"
-	"github.com/ilyakaznacheev/cleanenv"
-	"os"
+	"fmt"
+
+	"awesome-chat/internal/infrastructure/config/components/postgres"
+	"awesome-chat/internal/infrastructure/config/components/redis"
+	"awesome-chat/internal/infrastructure/config/loader"
 )
 
-const basicConfigPath = "./configs/worker/prod.yaml"
+const defaultConfigPath = "./configs/worker/prod.yaml"
 
 type Config struct {
 	Storage          postgres.Config `yaml:"storage"`
 	StreamSubscriber redis.Config    `yaml:"stream_subscriber"`
 }
 
-func NewConfig() *Config {
+func NewConfig() (*Config, error) {
 	var cfg Config
-
-	path := os.Getenv("CONFIG_PATH")
-	if path == "" {
-		path = basicConfigPath
+	if err := loader.Read(defaultConfigPath, &cfg); err != nil {
+		return nil, fmt.Errorf("worker config: %w", err)
 	}
-
-	if err := cleanenv.ReadConfig(path, &cfg); err != nil {
-		panic("failed to read config: " + err.Error())
-	}
-
-	return &cfg
+	return &cfg, nil
 }

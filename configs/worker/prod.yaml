@@ -4,7 +4,6 @@ storage:
   password: "postgres"
   port: 5432
   database: "awesome-chat-db"
-  migration: true
 
 stream_subscriber:
   client_address: "redis:6379"
