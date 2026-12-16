@@ -4,22 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	redisLib "github.com/redis/go-redis/v9"
 	"time"
 
-	conn "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis"
+	redisLib "github.com/redis/go-redis/v9"
 )
 
 const defaultExpTime = time.Minute * 10
 
 type Storage struct {
-	conn   *conn.Connection
+	client redisLib.UniversalClient
 	prefix Prefix
 }
 
-func NewStorage(conn *conn.Connection, prefixes ...Prefix) *Storage {
+func NewStorage(client redisLib.UniversalClient, prefixes ...Prefix) *Storage {
 	return &Storage{
-		conn:   conn,
+		client: client,
 		prefix: NewPrefix(prefixes...),
 	}
 }
@@ -42,7 +41,7 @@ func (s *Storage) Set(
 	}
 
 	fullKey := s.prefix.WithValue(keyEndpoint)
-	if err := s.conn.Set(ctx, fullKey, value, exp).Err(); err != nil {
+	if err := s.client.Set(ctx, fullKey, value, exp).Err(); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -53,7 +52,7 @@ func (s *Storage) Read(ctx context.Context, keyEndpoint string) (string, error) 
 	const op = "redis.storage.Read"
 
 	fullKey := s.prefix.WithValue(keyEndpoint)
-	data, err := s.conn.Get(ctx, fullKey).Result()
+	data, err := s.client.Get(ctx, fullKey).Result()
 	if err != nil {
 		if errors.Is(err, redisLib.Nil) {
 			return "", fmt.Errorf("%s: %w: key %s", op, ErrKeyNotFound, fullKey)
@@ -68,7 +67,7 @@ func (s *Storage) Delete(ctx context.Context, keyEndpoint string) error {
 	const op = "redis.storage.Delete"
 
 	fullKey := s.prefix.WithValue(keyEndpoint)
-	if err := s.conn.Del(ctx, fullKey).Err(); err != nil {
+	if err := s.client.Del(ctx, fullKey).Err(); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 

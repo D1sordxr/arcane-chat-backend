@@ -4,19 +4,19 @@ import (
 	"context"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
 
 type GetStore struct {
-	executor ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewGetStore(e ports.ExecutorManager) *GetStore {
-	return &GetStore{executor: e}
+func NewGetStore(q exec.Querier) *GetStore {
+	return &GetStore{q: q}
 }
 
 func (s *GetStore) All(ctx context.Context) ([]entity.User, error) {
@@ -28,7 +28,7 @@ func (s *GetStore) All(ctx context.Context) ([]entity.User, error) {
 	FROM users
 	ORDER BY username`
 
-	rows, err := s.executor.GetPoolExecutor().Query(ctx, query)
+	rows, err := s.q.GetExecutor(ctx).Query(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -60,7 +60,7 @@ func (s *GetStore) ByID(ctx context.Context, userID uuid.UUID) (entity.User, err
 	FROM users
 	WHERE id = $1`
 
-	user, err := scanUser(s.executor.GetPoolExecutor().QueryRow(ctx, query, userID))
+	user, err := scanUser(s.q.GetExecutor(ctx).QueryRow(ctx, query, userID))
 	if err != nil {
 		return entity.User{}, fmt.Errorf("%s: %w", op, err)
 	}

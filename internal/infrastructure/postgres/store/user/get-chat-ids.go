@@ -4,17 +4,16 @@ import (
 	"context"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
-
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 )
 
 type GetChatIDsStore struct {
-	e ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewGetChatIDsStore(e ports.ExecutorManager) *GetChatIDsStore {
-	return &GetChatIDsStore{e: e}
+func NewGetChatIDsStore(q exec.Querier) *GetChatIDsStore {
+	return &GetChatIDsStore{q: q}
 }
 
 func (s *GetChatIDsStore) ChatIDs(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
@@ -22,7 +21,7 @@ func (s *GetChatIDsStore) ChatIDs(ctx context.Context, userID uuid.UUID) ([]uuid
 
 	query := `SELECT chat_id FROM user_chats WHERE user_id = $1`
 
-	rows, err := s.e.GetPoolExecutor().Query(ctx, query, userID)
+	rows, err := s.q.GetExecutor(ctx).Query(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

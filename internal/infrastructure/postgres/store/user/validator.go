@@ -5,19 +5,19 @@ import (
 	"errors"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 )
 
 type ValidatorStore struct {
-	executor ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewValidatorStore(executor ports.ExecutorManager) *ValidatorStore {
-	return &ValidatorStore{executor: executor}
+func NewValidatorStore(q exec.Querier) *ValidatorStore {
+	return &ValidatorStore{q: q}
 }
 
 func (s *ValidatorStore) ValidateByID(ctx context.Context, userID uuid.UUID) error {
@@ -26,7 +26,7 @@ func (s *ValidatorStore) ValidateByID(ctx context.Context, userID uuid.UUID) err
 	query := `SELECT 1 FROM users WHERE id = $1`
 
 	var ok int
-	err := s.executor.GetPoolExecutor().QueryRow(ctx, query, userID).Scan(&ok)
+	err := s.q.GetExecutor(ctx).QueryRow(ctx, query, userID).Scan(&ok)
 
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -44,7 +44,7 @@ func (s *ValidatorStore) ValidateMultiple(ctx context.Context, userIDs []uuid.UU
 	query := `SELECT COUNT(*) FROM users WHERE id = ANY($1)`
 
 	var count int
-	err := s.executor.GetPoolExecutor().QueryRow(ctx, query, userIDs).Scan(&count)
+	err := s.q.GetExecutor(ctx).QueryRow(ctx, query, userIDs).Scan(&count)
 
 	switch {
 	case err != nil:

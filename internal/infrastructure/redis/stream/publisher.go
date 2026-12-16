@@ -2,29 +2,28 @@ package stream
 
 import (
 	"context"
-	"github.com/redis/go-redis/v9"
 	"time"
 
-	conn "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis"
+	"github.com/redis/go-redis/v9"
 )
 
 type PublisherImpl struct {
-	conn       *conn.Connection
+	client     redis.UniversalClient
 	streamName string
 }
 
 func NewPublisherImpl(
-	conn *conn.Connection,
+	client redis.UniversalClient,
 	streamName string,
 ) *PublisherImpl {
 	return &PublisherImpl{
-		conn:       conn,
+		client:     client,
 		streamName: streamName,
 	}
 }
 
 func (p *PublisherImpl) Publish(ctx context.Context, data map[string]any) error {
-	_, err := p.conn.XAdd(ctx, &redis.XAddArgs{
+	_, err := p.client.XAdd(ctx, &redis.XAddArgs{
 		Stream: p.streamName,
 		Values: data,
 		MaxLen: 10000,

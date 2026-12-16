@@ -56,7 +56,7 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 | `api`: gRPC services, gateway, cookie auth, error mapping, request logging | done |
 | Schema rewrite (migration 3), outbox table written in the message transaction | done |
 | Configuration from environment only, one Dockerfile for all binaries | done |
-| Shared infrastructure moved to [`D1sordxr/packages`](https://github.com/D1sordxr/packages) | in progress: logging done; Postgres, Redis and HTTP server next |
+| Shared infrastructure moved to [`D1sordxr/packages`](https://github.com/D1sordxr/packages) | in progress: logging, app runner, Postgres and Redis done; HTTP server moves with `ws-server` rewrite |
 | `outbox-processor` publishing to Redis Streams instead of Kafka | to do |
 | `ws-server` as a gRPC client of `api`, reading the stream for fan-out | to do: still trusts the user id in the path and publishes to the stream itself |
 | Removing Kafka: `topic-creator` and consumer removed; producer goes with `outbox-processor` migration | in progress |

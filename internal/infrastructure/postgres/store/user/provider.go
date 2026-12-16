@@ -5,19 +5,19 @@ import (
 	"errors"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 )
 
 type ProviderStore struct {
-	executor ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewProviderStore(executor ports.ExecutorManager) *ProviderStore {
-	return &ProviderStore{executor: executor}
+func NewProviderStore(q exec.Querier) *ProviderStore {
+	return &ProviderStore{q: q}
 }
 
 func (s *ProviderStore) ByEmail(ctx context.Context, email string) (entity.User, error) {
@@ -29,7 +29,7 @@ func (s *ProviderStore) ByEmail(ctx context.Context, email string) (entity.User,
 	FROM users
 	WHERE email = $1`
 
-	user, err := scanUser(s.executor.GetPoolExecutor().QueryRow(ctx, query, email))
+	user, err := scanUser(s.q.GetExecutor(ctx).QueryRow(ctx, query, email))
 
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):

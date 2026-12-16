@@ -3,20 +3,21 @@ package chat
 import (
 	"context"
 	"fmt"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 	"time"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 )
 
 type GetUserChatPreviewStore struct {
-	executor ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewGetUserChatPreviewStore(executor ports.ExecutorManager) *GetUserChatPreviewStore {
-	return &GetUserChatPreviewStore{executor: executor}
+func NewGetUserChatPreviewStore(q exec.Querier) *GetUserChatPreviewStore {
+	return &GetUserChatPreviewStore{q: q}
 }
 
 func (s *GetUserChatPreviewStore) Previews(
@@ -28,7 +29,7 @@ func (s *GetUserChatPreviewStore) Previews(
 ) {
 	const op = "chat.GetUserChatPreviewStore.Previews"
 
-	conn := s.executor.GetExecutor(ctx)
+	conn := s.q.GetExecutor(ctx)
 	query := `
     SELECT 
         c.id AS chat_id,
@@ -119,7 +120,7 @@ func (s *GetUserChatPreviewStore) ParticipantsForChat(
         WHERE uc.chat_id = $1
     `
 
-	rows, err := s.executor.GetExecutor(ctx).Query(ctx, query, chatID)
+	rows, err := s.q.GetExecutor(ctx).Query(ctx, query, chatID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
@@ -160,7 +161,7 @@ func (s *GetUserChatPreviewStore) BatchParticipants(
         ORDER BY uc.chat_id, u.username
     `
 
-	rows, err := s.executor.GetExecutor(ctx).Query(ctx, query, chatIDs)
+	rows, err := s.q.GetExecutor(ctx).Query(ctx, query, chatIDs)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

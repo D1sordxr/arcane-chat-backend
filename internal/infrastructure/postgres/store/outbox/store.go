@@ -5,19 +5,18 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
-
+	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
 )
 
 type Store struct {
-	executor ports.ExecutorManager
+	executor exec.Executor
 }
 
-func NewStore(executor ports.ExecutorManager) *Store {
+func NewStore(executor exec.Executor) *Store {
 	return &Store{executor: executor}
 }
 
