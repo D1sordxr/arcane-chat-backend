@@ -1,7 +1,7 @@
 package entity
 
 import (
-	"awesome-chat/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 	"time"
 
 	"github.com/google/uuid"

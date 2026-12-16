@@ -8,7 +8,7 @@ import (
 	"context"
 	"fmt"
 
-	awesomechatv1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	arcanechatv1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 )
 
 // HandlerWithTracing wraps errors from Handler with operation context.
@@ -22,7 +22,7 @@ func NewHandlerWithTracing(base Handler) Handler {
 }
 
 // AddMember implements Handler.
-func (_d *HandlerWithTracing) AddMember(arg0 context.Context, arg1 *awesomechatv1.AddMemberRequest) (ap2 *awesomechatv1.AddMemberResponse, err error) {
+func (_d *HandlerWithTracing) AddMember(arg0 context.Context, arg1 *arcanechatv1.AddMemberRequest) (ap2 *arcanechatv1.AddMemberResponse, err error) {
 	const op = "chat.Handler.AddMember"
 	ap2, err = _d._base.AddMember(arg0, arg1)
 	if err != nil {
@@ -32,7 +32,7 @@ func (_d *HandlerWithTracing) AddMember(arg0 context.Context, arg1 *awesomechatv
 }
 
 // CreateChat implements Handler.
-func (_d *HandlerWithTracing) CreateChat(arg0 context.Context, arg1 *awesomechatv1.CreateChatRequest) (cp2 *awesomechatv1.CreateChatResponse, err error) {
+func (_d *HandlerWithTracing) CreateChat(arg0 context.Context, arg1 *arcanechatv1.CreateChatRequest) (cp2 *arcanechatv1.CreateChatResponse, err error) {
 	const op = "chat.Handler.CreateChat"
 	cp2, err = _d._base.CreateChat(arg0, arg1)
 	if err != nil {
@@ -42,7 +42,7 @@ func (_d *HandlerWithTracing) CreateChat(arg0 context.Context, arg1 *awesomechat
 }
 
 // ListChatPreviews implements Handler.
-func (_d *HandlerWithTracing) ListChatPreviews(arg0 context.Context, arg1 *awesomechatv1.ListChatPreviewsRequest) (lp2 *awesomechatv1.ListChatPreviewsResponse, err error) {
+func (_d *HandlerWithTracing) ListChatPreviews(arg0 context.Context, arg1 *arcanechatv1.ListChatPreviewsRequest) (lp2 *arcanechatv1.ListChatPreviewsResponse, err error) {
 	const op = "chat.Handler.ListChatPreviews"
 	lp2, err = _d._base.ListChatPreviews(arg0, arg1)
 	if err != nil {

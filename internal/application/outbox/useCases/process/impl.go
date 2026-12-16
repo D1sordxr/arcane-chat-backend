@@ -1,15 +1,15 @@
 package process
 
 import (
-	"awesome-chat/internal/domain/core/shared/broker/entity"
 	"context"
 	"errors"
 	"fmt"
 
-	"awesome-chat/internal/domain/core/shared/outbox/filters"
-	"awesome-chat/internal/domain/core/shared/outbox/ports"
-	"awesome-chat/internal/domain/core/shared/outbox/vo"
-	sharedPorts "awesome-chat/internal/domain/core/shared/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/broker/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	sharedPorts "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 )
 
 type UseCase struct {

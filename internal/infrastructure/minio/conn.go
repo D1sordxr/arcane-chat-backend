@@ -1,12 +1,13 @@
 package minio
 
 import (
-	cfg "awesome-chat/internal/infrastructure/config/components/minio"
 	"context"
 	"fmt"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 	"time"
+
+	cfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/minio"
 )
 
 type Connection struct {

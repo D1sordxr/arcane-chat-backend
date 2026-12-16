@@ -8,7 +8,7 @@ import (
 	"context"
 	"fmt"
 
-	awesomechatv1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	arcanechatv1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 )
 
 // HandlerWithTracing wraps errors from Handler with operation context.
@@ -22,7 +22,7 @@ func NewHandlerWithTracing(base Handler) Handler {
 }
 
 // CreateVoiceUpload implements Handler.
-func (_d *HandlerWithTracing) CreateVoiceUpload(arg0 context.Context, arg1 *awesomechatv1.CreateVoiceUploadRequest) (cp2 *awesomechatv1.CreateVoiceUploadResponse, err error) {
+func (_d *HandlerWithTracing) CreateVoiceUpload(arg0 context.Context, arg1 *arcanechatv1.CreateVoiceUploadRequest) (cp2 *arcanechatv1.CreateVoiceUploadResponse, err error) {
 	const op = "message.Handler.CreateVoiceUpload"
 	cp2, err = _d._base.CreateVoiceUpload(arg0, arg1)
 	if err != nil {
@@ -32,7 +32,7 @@ func (_d *HandlerWithTracing) CreateVoiceUpload(arg0 context.Context, arg1 *awes
 }
 
 // ListMessages implements Handler.
-func (_d *HandlerWithTracing) ListMessages(arg0 context.Context, arg1 *awesomechatv1.ListMessagesRequest) (lp2 *awesomechatv1.ListMessagesResponse, err error) {
+func (_d *HandlerWithTracing) ListMessages(arg0 context.Context, arg1 *arcanechatv1.ListMessagesRequest) (lp2 *arcanechatv1.ListMessagesResponse, err error) {
 	const op = "message.Handler.ListMessages"
 	lp2, err = _d._base.ListMessages(arg0, arg1)
 	if err != nil {
@@ -42,7 +42,7 @@ func (_d *HandlerWithTracing) ListMessages(arg0 context.Context, arg1 *awesomech
 }
 
 // SendMessage implements Handler.
-func (_d *HandlerWithTracing) SendMessage(arg0 context.Context, arg1 *awesomechatv1.SendMessageRequest) (sp2 *awesomechatv1.SendMessageResponse, err error) {
+func (_d *HandlerWithTracing) SendMessage(arg0 context.Context, arg1 *arcanechatv1.SendMessageRequest) (sp2 *arcanechatv1.SendMessageResponse, err error) {
 	const op = "message.Handler.SendMessage"
 	sp2, err = _d._base.SendMessage(arg0, arg1)
 	if err != nil {
@@ -52,7 +52,7 @@ func (_d *HandlerWithTracing) SendMessage(arg0 context.Context, arg1 *awesomecha
 }
 
 // SendVoiceMessage implements Handler.
-func (_d *HandlerWithTracing) SendVoiceMessage(arg0 context.Context, arg1 *awesomechatv1.SendVoiceMessageRequest) (sp2 *awesomechatv1.SendVoiceMessageResponse, err error) {
+func (_d *HandlerWithTracing) SendVoiceMessage(arg0 context.Context, arg1 *arcanechatv1.SendVoiceMessageRequest) (sp2 *arcanechatv1.SendVoiceMessageResponse, err error) {
 	const op = "message.Handler.SendVoiceMessage"
 	sp2, err = _d._base.SendVoiceMessage(arg0, arg1)
 	if err != nil {

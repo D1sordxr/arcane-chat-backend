@@ -1,8 +1,6 @@
 package chathub
 
 import (
-	"awesome-chat/internal/infrastructure/ws/chathub/consts"
-	chathubErrors "awesome-chat/internal/infrastructure/ws/chathub/errors"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +9,9 @@ import (
 	"net/http"
 	"sync"
 	"sync/atomic"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/consts"
+	chathubErrors "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/errors"
 )
 
 type ClientManagerV2 struct {

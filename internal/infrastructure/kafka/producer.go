@@ -1,11 +1,12 @@
 package kafka
 
 import (
-	"awesome-chat/internal/domain/core/shared/broker/entity"
-	cfg "awesome-chat/internal/infrastructure/config/components/kafka"
 	"context"
 
 	"github.com/segmentio/kafka-go"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/broker/entity"
+	cfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/kafka"
 )
 
 type Producer struct {

@@ -1,13 +1,14 @@
 package chat
 
 import (
-	"awesome-chat/internal/domain/core/chat/entity"
-	"awesome-chat/internal/domain/core/shared/ports"
 	"context"
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"time"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 )
 
 type GetUserChatPreviewStore struct {

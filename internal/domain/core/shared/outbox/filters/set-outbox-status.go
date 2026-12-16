@@ -1,7 +1,7 @@
 package filters
 
 import (
-	"awesome-chat/internal/domain/core/shared/outbox/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 
 	"github.com/google/uuid"
 )

@@ -1,10 +1,11 @@
 package outbox
 
 import (
-	"awesome-chat/internal/domain/core/shared/outbox/filters"
 	"context"
 	"log/slog"
 	"time"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
 )
 
 const tickerTime = 1 * time.Second

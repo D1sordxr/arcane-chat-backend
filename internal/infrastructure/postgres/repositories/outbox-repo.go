@@ -5,7 +5,7 @@ import (
 
 	exec "github.com/D1sordxr/packages/postgres/executor"
 
-	"awesome-chat/internal/domain/core/shared/outbox/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
 )
 
 type OutboxRepo struct {

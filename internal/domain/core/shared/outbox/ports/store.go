@@ -1,9 +1,10 @@
 package ports
 
 import (
-	"awesome-chat/internal/domain/core/shared/outbox/entity"
-	"awesome-chat/internal/domain/core/shared/outbox/filters"
 	"context"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
 )
 
 type ProcessStore interface {

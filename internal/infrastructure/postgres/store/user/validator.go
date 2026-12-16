@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"awesome-chat/internal/domain/core/shared/ports"
-	userErrors "awesome-chat/internal/domain/core/user/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
+	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 )
 
 type ValidatorStore struct {

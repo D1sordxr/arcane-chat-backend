@@ -10,13 +10,13 @@
 package mocks
 
 import (
-	entity "awesome-chat/internal/domain/core/message/entity"
-	vo "awesome-chat/internal/domain/core/message/vo"
-	entity0 "awesome-chat/internal/domain/core/shared/outbox/entity"
 	context "context"
 	reflect "reflect"
 	time "time"
 
+	entity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
+	vo "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
+	entity0 "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )

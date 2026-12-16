@@ -3,7 +3,7 @@ package apps_test
 import (
 	"testing"
 
-	"awesome-chat/internal/infrastructure/config/apps"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps"
 )
 
 func TestParseAppEnvKnownValues(t *testing.T) {

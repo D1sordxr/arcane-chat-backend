@@ -3,8 +3,8 @@ package chat
 import (
 	"context"
 
-	"awesome-chat/internal/application/chat/command"
-	"awesome-chat/internal/application/chat/query"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/query"
 )
 
 //go:generate mockgen -source=interfaces.go -destination=mocks/handler_mocks.go -package=mocks

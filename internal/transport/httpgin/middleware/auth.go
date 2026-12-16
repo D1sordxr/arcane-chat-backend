@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"awesome-chat/internal/domain/core/user/vo"
 	"context"
 	"encoding/json"
 	"github.com/gin-gonic/gin"
@@ -9,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
 
 const (

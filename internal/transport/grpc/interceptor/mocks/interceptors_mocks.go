@@ -10,9 +10,9 @@
 package mocks
 
 import (
-	vo "awesome-chat/internal/domain/core/user/vo"
 	reflect "reflect"
 
+	vo "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 	gomock "go.uber.org/mock/gomock"
 )
 

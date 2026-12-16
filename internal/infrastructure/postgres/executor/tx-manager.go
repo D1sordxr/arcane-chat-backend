@@ -1,13 +1,14 @@
 package executor
 
 import (
-	"awesome-chat/internal/domain/core/shared/ports"
-	"awesome-chat/internal/infrastructure/postgres"
 	"context"
 	"errors"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres"
 )
 
 // txKey and batchKey are used as keys for storing transactions and batches in the context.

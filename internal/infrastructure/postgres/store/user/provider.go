@@ -7,9 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"awesome-chat/internal/domain/core/shared/ports"
-	"awesome-chat/internal/domain/core/user/entity"
-	userErrors "awesome-chat/internal/domain/core/user/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 )
 
 type ProviderStore struct {

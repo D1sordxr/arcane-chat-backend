@@ -1,7 +1,6 @@
 package chathub
 
 import (
-	"awesome-chat/internal/infrastructure/ws/chathub/consts"
 	"context"
 	"log/slog"
 	"sync"
@@ -10,6 +9,8 @@ import (
 
 	"github.com/gorilla/websocket"
 	"golang.org/x/sync/errgroup"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/consts"
 )
 
 type Client struct {

@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"awesome-chat/internal/domain/core/shared/broker/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/broker/entity"
 )
 
 type Producer interface {

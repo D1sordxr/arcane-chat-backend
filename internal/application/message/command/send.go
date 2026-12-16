@@ -7,11 +7,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"awesome-chat/internal/application/message/port"
-	chatErrors "awesome-chat/internal/domain/core/chat/errors"
-	"awesome-chat/internal/domain/core/message/entity"
-	outboxEntity "awesome-chat/internal/domain/core/shared/outbox/entity"
-	outboxVO "awesome-chat/internal/domain/core/shared/outbox/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port"
+	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
+	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 )
 
 type Send struct {

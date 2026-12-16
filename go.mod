@@ -1,4 +1,4 @@
-module awesome-chat
+module github.com/D1sordxr/arcane-chat-backend
 
 go 1.27
 
@@ -6,7 +6,7 @@ toolchain go1.27.0
 
 require (
 	buf.build/go/protovalidate v1.4.0
-	github.com/D1sordxr/awesome-chat-proto v0.1.0
+	github.com/D1sordxr/arcane-chat-contracts v0.2.0
 	github.com/D1sordxr/packages v0.4.0
 	github.com/gin-gonic/gin v1.10.1
 	github.com/go-audio/audio v1.0.0

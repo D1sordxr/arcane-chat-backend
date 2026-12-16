@@ -3,7 +3,7 @@ package cookie
 import (
 	"time"
 
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 type Config struct {

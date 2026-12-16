@@ -7,7 +7,7 @@ import (
 
 	"google.golang.org/grpc"
 
-	"awesome-chat/internal/infrastructure/config/components/grpcserver"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/grpcserver"
 )
 
 type Registrar func(server grpc.ServiceRegistrar)

@@ -12,10 +12,10 @@ import (
 	logging "github.com/D1sordxr/packages/log"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
-	"awesome-chat/internal/infrastructure/config/components/logger"
-	"awesome-chat/internal/infrastructure/config/components/postgres"
-	"awesome-chat/internal/infrastructure/config/env"
-	"awesome-chat/migrations"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/logger"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/postgres"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/migrations"
 )
 
 const (

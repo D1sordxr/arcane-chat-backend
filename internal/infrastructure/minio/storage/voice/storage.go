@@ -1,13 +1,14 @@
 package voice
 
 import (
-	minioPorts "awesome-chat/internal/domain/core/shared/ports/s3"
-	root "awesome-chat/internal/infrastructure/minio"
 	"bytes"
 	"context"
 	"fmt"
 	"github.com/minio/minio-go/v7"
 	"sync"
+
+	minioPorts "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports/s3"
+	root "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/minio"
 )
 
 type Storage struct {

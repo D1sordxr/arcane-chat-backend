@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 func TestRequiredValueIsRead(t *testing.T) {

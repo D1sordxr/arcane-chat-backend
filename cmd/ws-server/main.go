@@ -9,18 +9,18 @@ import (
 
 	logging "github.com/D1sordxr/packages/log"
 
-	"awesome-chat/internal/application/message/useCases/broadcast"
-	"awesome-chat/internal/bootstrap"
-	wsServer "awesome-chat/internal/infrastructure/config/apps/wsserver"
-	"awesome-chat/internal/infrastructure/redis"
-	"awesome-chat/internal/infrastructure/redis/stream"
-	streamNames "awesome-chat/internal/infrastructure/redis/stream/names"
-	"awesome-chat/internal/infrastructure/ws/chathub"
-	"awesome-chat/internal/infrastructure/ws/chathub/transport"
-	"awesome-chat/internal/infrastructure/ws/chathub/transport/sendMessage"
-	ginServer "awesome-chat/internal/transport/httpgin"
-	"awesome-chat/internal/transport/httpgin/handler/ws"
-	"awesome-chat/internal/transport/httpgin/middleware"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/useCases/broadcast"
+	"github.com/D1sordxr/arcane-chat-backend/internal/bootstrap"
+	wsServer "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/wsserver"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
+	streamNames "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream/names"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport/sendMessage"
+	ginServer "github.com/D1sordxr/arcane-chat-backend/internal/transport/httpgin"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/httpgin/handler/ws"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/httpgin/middleware"
 )
 
 func main() {

@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"awesome-chat/internal/transport/grpc/identity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/identity"
 )
 
 var ErrUnauthenticated = status.Error(codes.Unauthenticated, "authentication required")

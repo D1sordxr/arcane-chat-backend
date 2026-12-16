@@ -1,10 +1,11 @@
 package stream
 
 import (
-	conn "awesome-chat/internal/infrastructure/redis"
 	"context"
 	"github.com/redis/go-redis/v9"
 	"time"
+
+	conn "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis"
 )
 
 type PublisherImpl struct {

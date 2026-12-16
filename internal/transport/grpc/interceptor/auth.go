@@ -11,10 +11,10 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	v1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
-	"awesome-chat/internal/domain/core/user/vo"
-	"awesome-chat/internal/transport/grpc/identity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/identity"
 )
 
 //go:generate mockgen -source=auth.go -destination=mocks/interceptors_mocks.go -package=mocks

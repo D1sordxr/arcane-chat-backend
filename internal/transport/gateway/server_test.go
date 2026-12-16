@@ -17,18 +17,18 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
-	v1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
-	"awesome-chat/internal/application/user/command"
-	"awesome-chat/internal/application/user/query"
-	"awesome-chat/internal/domain/core/user/entity"
-	userVO "awesome-chat/internal/domain/core/user/vo"
-	"awesome-chat/internal/infrastructure/config/components/cookie"
-	httpCfg "awesome-chat/internal/infrastructure/config/components/http"
-	userHandler "awesome-chat/internal/transport/grpc/handler/user"
-	userMocks "awesome-chat/internal/transport/grpc/handler/user/mocks"
-	"awesome-chat/internal/transport/grpc/interceptor"
-	interceptorMocks "awesome-chat/internal/transport/grpc/interceptor/mocks"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	userVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
+	httpCfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
+	userHandler "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler/user"
+	userMocks "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler/user/mocks"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/interceptor"
+	interceptorMocks "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/interceptor/mocks"
 )
 
 const (

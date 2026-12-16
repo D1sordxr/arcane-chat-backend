@@ -5,10 +5,11 @@
 package user
 
 import (
-	"awesome-chat/internal/application/user/command"
-	"awesome-chat/internal/application/user/query"
 	"context"
 	"fmt"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
 )
 
 // UseCaseWithTracing wraps errors from UseCase with operation context.

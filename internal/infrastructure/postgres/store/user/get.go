@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"awesome-chat/internal/domain/core/shared/ports"
-	"awesome-chat/internal/domain/core/user/entity"
-	"awesome-chat/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
 
 type GetStore struct {

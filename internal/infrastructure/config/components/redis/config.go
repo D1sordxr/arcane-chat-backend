@@ -3,7 +3,7 @@ package redis
 import (
 	pkgredis "github.com/D1sordxr/packages/redis"
 
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 func NewConfig(l *env.Loader) pkgredis.Config {

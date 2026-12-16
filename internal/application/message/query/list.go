@@ -5,10 +5,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"awesome-chat/internal/application/message/port"
-	chatErrors "awesome-chat/internal/domain/core/chat/errors"
-	"awesome-chat/internal/domain/core/message/entity"
-	"awesome-chat/internal/domain/core/message/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port"
+	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
 )
 
 const (

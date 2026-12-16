@@ -5,11 +5,11 @@ import (
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	v1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
-	"awesome-chat/internal/application/message/command"
-	"awesome-chat/internal/pkg/validate"
-	"awesome-chat/internal/transport/grpc/handler"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler"
 )
 
 func (h *HandlerImpl) CreateVoiceUpload(

@@ -3,7 +3,7 @@ package logger
 import (
 	"github.com/D1sordxr/packages/log"
 
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 func NewConfig(l *env.Loader) log.Config {

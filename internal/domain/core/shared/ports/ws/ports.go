@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"awesome-chat/internal/infrastructure/ws/chathub"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
 
 type Upgrader interface {

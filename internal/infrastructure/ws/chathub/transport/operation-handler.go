@@ -1,13 +1,14 @@
 package transport
 
 import (
-	"awesome-chat/internal/infrastructure/ws/chathub"
-	"awesome-chat/internal/infrastructure/ws/chathub/consts"
-	"awesome-chat/internal/infrastructure/ws/chathub/errors"
 	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/consts"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/errors"
 )
 
 type (

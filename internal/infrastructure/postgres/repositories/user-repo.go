@@ -6,7 +6,7 @@ import (
 
 	exec "github.com/D1sordxr/packages/postgres/executor"
 
-	"awesome-chat/internal/domain/core/user/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 )
 
 type UserRepo struct {

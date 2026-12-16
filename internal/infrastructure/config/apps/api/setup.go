@@ -6,15 +6,15 @@ import (
 	"github.com/D1sordxr/packages/log"
 	pkgpostgres "github.com/D1sordxr/packages/postgres"
 
-	"awesome-chat/internal/infrastructure/config/apps"
-	"awesome-chat/internal/infrastructure/config/components/cookie"
-	"awesome-chat/internal/infrastructure/config/components/grpcserver"
-	"awesome-chat/internal/infrastructure/config/components/http"
-	"awesome-chat/internal/infrastructure/config/components/jwt"
-	"awesome-chat/internal/infrastructure/config/components/logger"
-	"awesome-chat/internal/infrastructure/config/components/minio"
-	"awesome-chat/internal/infrastructure/config/components/postgres"
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/grpcserver"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/jwt"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/logger"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/minio"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/postgres"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 type Config struct {

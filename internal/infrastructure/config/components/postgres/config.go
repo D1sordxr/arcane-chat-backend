@@ -3,7 +3,7 @@ package postgres
 import (
 	pkgpostgres "github.com/D1sordxr/packages/postgres"
 
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 func NewConfig(l *env.Loader) pkgpostgres.Config {

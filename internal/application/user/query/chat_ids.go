@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"awesome-chat/internal/application/user/port"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
 )
 
 type ChatIDs struct {

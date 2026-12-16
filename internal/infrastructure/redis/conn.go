@@ -1,10 +1,11 @@
 package redis
 
 import (
-	cfg "awesome-chat/internal/infrastructure/config/components/redis"
 	"context"
 	"github.com/redis/go-redis/v9"
 	"time"
+
+	cfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/redis"
 )
 
 type Connection struct {

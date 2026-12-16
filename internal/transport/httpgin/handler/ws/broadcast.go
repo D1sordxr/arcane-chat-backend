@@ -1,12 +1,13 @@
 package ws
 
 import (
-	"awesome-chat/internal/domain/core/shared/ports/ws"
-	"awesome-chat/internal/infrastructure/ws/chathub"
 	"context"
 	"github.com/gin-gonic/gin"
 	"net/http"
 	"time"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports/ws"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
 
 type BroadcastHandler struct {

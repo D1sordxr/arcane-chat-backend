@@ -1,13 +1,14 @@
 package chat
 
 import (
-	"awesome-chat/internal/domain/core/shared/ports"
 	"context"
 	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 )
 
 type ValidatorStore struct {

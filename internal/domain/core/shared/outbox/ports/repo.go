@@ -1,8 +1,9 @@
 package ports
 
 import (
-	"awesome-chat/internal/domain/core/shared/outbox/entity"
 	"context"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
 )
 
 type Repository interface {

@@ -7,9 +7,9 @@ package message
 import (
 	"context"
 
-	"awesome-chat/internal/application/message/command"
-	"awesome-chat/internal/application/message/port"
-	"awesome-chat/internal/application/message/query"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/query"
 )
 
 type UseCaseImpl struct {

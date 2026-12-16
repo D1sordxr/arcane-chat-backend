@@ -1,12 +1,13 @@
 package httpgin
 
 import (
-	cfg "awesome-chat/internal/infrastructure/config/components/http"
 	"context"
 	"errors"
 	"github.com/gin-gonic/gin"
 	"log/slog"
 	"net/http"
+
+	cfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
 )
 
 type Handler interface {

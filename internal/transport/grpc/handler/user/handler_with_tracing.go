@@ -8,7 +8,7 @@ import (
 	"context"
 	"fmt"
 
-	awesomechatv1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	arcanechatv1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 )
 
 // HandlerWithTracing wraps errors from Handler with operation context.
@@ -22,7 +22,7 @@ func NewHandlerWithTracing(base Handler) Handler {
 }
 
 // GetCurrentUser implements Handler.
-func (_d *HandlerWithTracing) GetCurrentUser(arg0 context.Context, arg1 *awesomechatv1.GetCurrentUserRequest) (gp2 *awesomechatv1.GetCurrentUserResponse, err error) {
+func (_d *HandlerWithTracing) GetCurrentUser(arg0 context.Context, arg1 *arcanechatv1.GetCurrentUserRequest) (gp2 *arcanechatv1.GetCurrentUserResponse, err error) {
 	const op = "user.Handler.GetCurrentUser"
 	gp2, err = _d._base.GetCurrentUser(arg0, arg1)
 	if err != nil {
@@ -32,7 +32,7 @@ func (_d *HandlerWithTracing) GetCurrentUser(arg0 context.Context, arg1 *awesome
 }
 
 // ListUserChatIds implements Handler.
-func (_d *HandlerWithTracing) ListUserChatIds(arg0 context.Context, arg1 *awesomechatv1.ListUserChatIdsRequest) (lp2 *awesomechatv1.ListUserChatIdsResponse, err error) {
+func (_d *HandlerWithTracing) ListUserChatIds(arg0 context.Context, arg1 *arcanechatv1.ListUserChatIdsRequest) (lp2 *arcanechatv1.ListUserChatIdsResponse, err error) {
 	const op = "user.Handler.ListUserChatIds"
 	lp2, err = _d._base.ListUserChatIds(arg0, arg1)
 	if err != nil {
@@ -42,7 +42,7 @@ func (_d *HandlerWithTracing) ListUserChatIds(arg0 context.Context, arg1 *awesom
 }
 
 // ListUsers implements Handler.
-func (_d *HandlerWithTracing) ListUsers(arg0 context.Context, arg1 *awesomechatv1.ListUsersRequest) (lp2 *awesomechatv1.ListUsersResponse, err error) {
+func (_d *HandlerWithTracing) ListUsers(arg0 context.Context, arg1 *arcanechatv1.ListUsersRequest) (lp2 *arcanechatv1.ListUsersResponse, err error) {
 	const op = "user.Handler.ListUsers"
 	lp2, err = _d._base.ListUsers(arg0, arg1)
 	if err != nil {
@@ -52,7 +52,7 @@ func (_d *HandlerWithTracing) ListUsers(arg0 context.Context, arg1 *awesomechatv
 }
 
 // Login implements Handler.
-func (_d *HandlerWithTracing) Login(arg0 context.Context, arg1 *awesomechatv1.LoginRequest) (lp2 *awesomechatv1.LoginResponse, err error) {
+func (_d *HandlerWithTracing) Login(arg0 context.Context, arg1 *arcanechatv1.LoginRequest) (lp2 *arcanechatv1.LoginResponse, err error) {
 	const op = "user.Handler.Login"
 	lp2, err = _d._base.Login(arg0, arg1)
 	if err != nil {
@@ -62,7 +62,7 @@ func (_d *HandlerWithTracing) Login(arg0 context.Context, arg1 *awesomechatv1.Lo
 }
 
 // Logout implements Handler.
-func (_d *HandlerWithTracing) Logout(arg0 context.Context, arg1 *awesomechatv1.LogoutRequest) (lp2 *awesomechatv1.LogoutResponse, err error) {
+func (_d *HandlerWithTracing) Logout(arg0 context.Context, arg1 *arcanechatv1.LogoutRequest) (lp2 *arcanechatv1.LogoutResponse, err error) {
 	const op = "user.Handler.Logout"
 	lp2, err = _d._base.Logout(arg0, arg1)
 	if err != nil {
@@ -72,7 +72,7 @@ func (_d *HandlerWithTracing) Logout(arg0 context.Context, arg1 *awesomechatv1.L
 }
 
 // Register implements Handler.
-func (_d *HandlerWithTracing) Register(arg0 context.Context, arg1 *awesomechatv1.RegisterRequest) (rp2 *awesomechatv1.RegisterResponse, err error) {
+func (_d *HandlerWithTracing) Register(arg0 context.Context, arg1 *arcanechatv1.RegisterRequest) (rp2 *arcanechatv1.RegisterResponse, err error) {
 	const op = "user.Handler.Register"
 	rp2, err = _d._base.Register(arg0, arg1)
 	if err != nil {

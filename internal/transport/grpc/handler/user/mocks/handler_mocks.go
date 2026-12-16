@@ -10,11 +10,11 @@
 package mocks
 
 import (
-	command "awesome-chat/internal/application/user/command"
-	query "awesome-chat/internal/application/user/query"
 	context "context"
 	reflect "reflect"
 
+	command "github.com/D1sordxr/arcane-chat-backend/internal/application/user/command"
+	query "github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
 	gomock "go.uber.org/mock/gomock"
 )
 

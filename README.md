@@ -1,4 +1,4 @@
-# Awesome Chat — Backend
+# Arcane Chat — Backend
 
 > Real-time chat backend in Go: a gRPC API with an HTTP gateway generated from one contract, a stateless WebSocket tier that writes through the API, a Transactional Outbox relayed to Redis Streams, and a fan-out that delivers every message to every WebSocket replica.
 
@@ -9,7 +9,7 @@
 ![MinIO](https://img.shields.io/badge/MinIO-C72E49?style=flat-square&logo=minio&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/kubeadm%20+%20Vault-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
 
-Part of the **Awesome Chat** ecosystem: **Backend** · [Proto contracts](https://github.com/D1sordxr/awesome-chat-proto) · [Frontend](https://github.com/D1sordxr/awesome-chat-frontend) · Deploy (`awesome-chat-deploy`)
+Part of the **Arcane Chat** ecosystem: **Backend** · [Contracts](https://github.com/D1sordxr/arcane-chat-contracts) · [Frontend](https://github.com/D1sordxr/arcane-chat-frontend) · Deploy (`arcane-chat-deploy`)
 
 ## Architecture
 
@@ -34,7 +34,7 @@ flowchart LR
 3. `outbox-processor` relays outbox rows to a Redis Stream.
 4. Every `ws-server` replica reads the whole stream and pushes each message to the members connected to it. A message that arrived at replica A reaches a client on replica B, so the Ingress needs no sticky sessions.
 
-The contract lives in [awesome-chat-proto](https://github.com/D1sordxr/awesome-chat-proto): `.proto` files with `google.api.http` annotations, generated with buf. The same source produces the gRPC server here, the REST surface through grpc-gateway and, later, the TypeScript client.
+The contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts): `.proto` files with `google.api.http` annotations, generated with buf. The same source produces the gRPC server here, the REST surface through grpc-gateway and, later, the TypeScript client.
 
 ## Design decisions
 
@@ -76,7 +76,7 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 
 ## Running
 
-There is no docker-compose. PostgreSQL, Redis and MinIO run in the kubeadm cluster from `awesome-chat-deploy`, with passwords from Vault.
+There is no docker-compose. PostgreSQL, Redis and MinIO run in the kubeadm cluster from `arcane-chat-deploy`, with passwords from Vault.
 
 ```bash
 make run             # api with local.env: HTTP gateway :8080, gRPC :9090

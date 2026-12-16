@@ -10,10 +10,10 @@
 package mocks
 
 import (
-	entity "awesome-chat/internal/domain/core/user/entity"
 	context "context"
 	reflect "reflect"
 
+	entity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )

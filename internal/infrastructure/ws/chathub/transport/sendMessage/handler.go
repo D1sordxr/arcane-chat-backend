@@ -1,13 +1,14 @@
 package sendMessage
 
 import (
-	"awesome-chat/internal/application/message/dto"
-	"awesome-chat/internal/infrastructure/ws/chathub"
-	"awesome-chat/internal/infrastructure/ws/chathub/consts"
-	"awesome-chat/internal/infrastructure/ws/chathub/transport"
 	"context"
 	"encoding/json"
 	"fmt"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/dto"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/consts"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport"
 )
 
 type broadcastUseCase interface {

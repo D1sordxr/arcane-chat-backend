@@ -10,10 +10,10 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 
-	v1 "github.com/D1sordxr/awesome-chat-proto/gen/go/awesomechat/v1"
+	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
-	"awesome-chat/internal/infrastructure/config/components/cookie"
-	"awesome-chat/internal/transport/grpc/interceptor"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/interceptor"
 )
 
 const (

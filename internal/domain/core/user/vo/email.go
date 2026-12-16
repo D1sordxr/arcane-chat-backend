@@ -1,7 +1,7 @@
 package vo
 
 import (
-	"awesome-chat/internal/domain/core/user/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 	"net/mail"
 	"strings"
 	"unicode/utf8"

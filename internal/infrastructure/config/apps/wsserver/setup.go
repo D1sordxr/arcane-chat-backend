@@ -6,11 +6,11 @@ import (
 	"github.com/D1sordxr/packages/log"
 	pkgredis "github.com/D1sordxr/packages/redis"
 
-	"awesome-chat/internal/infrastructure/config/apps"
-	"awesome-chat/internal/infrastructure/config/components/http"
-	"awesome-chat/internal/infrastructure/config/components/logger"
-	"awesome-chat/internal/infrastructure/config/components/redis"
-	"awesome-chat/internal/infrastructure/config/env"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/logger"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/redis"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 type Config struct {

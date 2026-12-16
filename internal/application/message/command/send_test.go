@@ -8,12 +8,12 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 
-	"awesome-chat/internal/application/message/command"
-	"awesome-chat/internal/application/message/port/mocks"
-	chatErrors "awesome-chat/internal/domain/core/chat/errors"
-	"awesome-chat/internal/domain/core/message/entity"
-	outboxEntity "awesome-chat/internal/domain/core/shared/outbox/entity"
-	outboxVO "awesome-chat/internal/domain/core/shared/outbox/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port/mocks"
+	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
+	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 )
 
 func TestSendDeniesNonMember(t *testing.T) {

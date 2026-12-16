@@ -1,7 +1,6 @@
 package url
 
 import (
-	cachePort "awesome-chat/internal/domain/core/shared/ports/cache"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +9,8 @@ import (
 	"time"
 
 	"github.com/minio/minio-go/v7"
+
+	cachePort "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports/cache"
 )
 
 type Service struct {

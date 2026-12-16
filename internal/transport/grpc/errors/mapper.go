@@ -9,9 +9,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	chatErrors "awesome-chat/internal/domain/core/chat/errors"
-	userErrors "awesome-chat/internal/domain/core/user/errors"
-	"awesome-chat/internal/pkg/validate"
+	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
+	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 )
 
 func MapError(err error) error {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"awesome-chat/internal/domain/core/user/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 )
 
 //go:generate mockgen -source=port.go -destination=mocks/port_mocks.go -package=mocks

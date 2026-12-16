@@ -33,7 +33,7 @@ check: build-go vet test lint
 images:
 	@for s in $(SERVICES); do \
 		echo "==> $$s"; \
-		docker build --build-arg SERVICE=$$s -t awesome-chat/$$s:$(IMAGE_TAG) . || exit 1; \
+		docker build --build-arg SERVICE=$$s -t arcane-chat/$$s:$(IMAGE_TAG) . || exit 1; \
 	done
 
 install-tools:

@@ -1,9 +1,9 @@
 package ws
 
 import (
-	"awesome-chat/internal/domain/core/shared/ports/ws"
-	"awesome-chat/internal/domain/core/user/ports"
-	"awesome-chat/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports/ws"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 	"github.com/gin-gonic/gin"
 	"net/http"
 )

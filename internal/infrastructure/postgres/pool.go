@@ -1,11 +1,12 @@
 package postgres
 
 import (
-	"awesome-chat/internal/infrastructure/config/components/postgres"
 	"context"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/postgres"
 )
 
 type Pool struct {

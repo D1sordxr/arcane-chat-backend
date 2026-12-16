@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"awesome-chat/internal/domain/core/message/entity"
-	"awesome-chat/internal/domain/core/message/vo"
-	outboxEntity "awesome-chat/internal/domain/core/shared/outbox/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
+	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
 )
 
 //go:generate mockgen -source=port.go -destination=mocks/port_mocks.go -package=mocks

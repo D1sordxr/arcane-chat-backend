@@ -1,7 +1,7 @@
 package user
 
 import (
-	"awesome-chat/internal/domain/core/user/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 	"github.com/golang-jwt/jwt/v5"
 	"time"
 )

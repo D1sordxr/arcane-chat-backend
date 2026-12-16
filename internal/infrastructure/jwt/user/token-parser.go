@@ -1,10 +1,11 @@
 package user
 
 import (
-	"awesome-chat/internal/domain/core/user/vo"
 	"fmt"
 	"github.com/golang-jwt/jwt/v5"
 	"log/slog"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
 
 type TokenParserImpl struct {

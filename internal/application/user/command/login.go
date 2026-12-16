@@ -5,8 +5,8 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"awesome-chat/internal/application/user/port"
-	"awesome-chat/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
 
 type Login struct {

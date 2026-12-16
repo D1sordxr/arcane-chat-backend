@@ -1,9 +1,6 @@
 package main
 
 import (
-	"awesome-chat/internal/application/message/dto"
-	"awesome-chat/internal/infrastructure/ws/chathub/consts"
-	"awesome-chat/internal/infrastructure/ws/chathub/transport"
 	"encoding/json"
 	"fmt"
 	"golang.org/x/net/websocket"
@@ -12,6 +9,10 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/dto"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/consts"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport"
 )
 
 const (

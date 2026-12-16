@@ -7,7 +7,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/status"
 
-	"awesome-chat/internal/transport/grpc/errors"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/errors"
 )
 
 type Error struct {

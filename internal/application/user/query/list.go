@@ -3,8 +3,8 @@ package query
 import (
 	"context"
 
-	"awesome-chat/internal/application/user/port"
-	"awesome-chat/internal/domain/core/user/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 )
 
 type List struct {

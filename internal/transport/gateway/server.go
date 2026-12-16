@@ -9,8 +9,8 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
 
-	"awesome-chat/internal/infrastructure/config/components/cookie"
-	httpCfg "awesome-chat/internal/infrastructure/config/components/http"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
+	httpCfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
 )
 
 type Registrar func(ctx context.Context, mux *runtime.ServeMux, conn *grpc.ClientConn) error

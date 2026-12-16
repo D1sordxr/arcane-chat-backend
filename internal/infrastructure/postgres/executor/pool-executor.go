@@ -1,11 +1,12 @@
 package executor
 
 import (
-	"awesome-chat/internal/infrastructure/postgres"
 	"context"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres"
 )
 
 // PoolExecutor is a wrapper around postgres.Pool that implements the Executor interface.

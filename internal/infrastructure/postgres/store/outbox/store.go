@@ -1,15 +1,16 @@
 package outbox
 
 import (
-	"awesome-chat/internal/domain/core/shared/ports"
 	"context"
 	"errors"
 	"fmt"
 
-	"awesome-chat/internal/domain/core/shared/outbox/entity"
-	"awesome-chat/internal/domain/core/shared/outbox/filters"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
 )
 
 type Store struct {

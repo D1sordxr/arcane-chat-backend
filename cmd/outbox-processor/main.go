@@ -9,17 +9,17 @@ import (
 
 	logging "github.com/D1sordxr/packages/log"
 
-	"awesome-chat/internal/application/outbox/useCases/process"
-	"awesome-chat/internal/bootstrap"
-	"awesome-chat/internal/domain/core/shared/outbox/filters"
-	"awesome-chat/internal/domain/core/shared/outbox/vo"
-	config "awesome-chat/internal/infrastructure/config/apps/outboxprocessor"
-	"awesome-chat/internal/infrastructure/kafka"
-	"awesome-chat/internal/infrastructure/postgres"
-	"awesome-chat/internal/infrastructure/postgres/executor"
-	outboxStores "awesome-chat/internal/infrastructure/postgres/store/outbox"
-	"awesome-chat/internal/transport/worker"
-	"awesome-chat/internal/transport/worker/outbox"
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/outbox/useCases/process"
+	"github.com/D1sordxr/arcane-chat-backend/internal/bootstrap"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	config "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/outboxprocessor"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/kafka"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/executor"
+	outboxStores "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/outbox"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/worker"
+	"github.com/D1sordxr/arcane-chat-backend/internal/transport/worker/outbox"
 )
 
 const outboxBatchLimit = 10

@@ -1,15 +1,16 @@
 package broadcast
 
 import (
-	"awesome-chat/internal/application/message/dto"
-	"awesome-chat/internal/domain/core/message/vo"
-	"awesome-chat/internal/domain/core/shared/ports"
-	"awesome-chat/internal/domain/core/shared/ports/ws"
-	"awesome-chat/internal/infrastructure/ws/chathub"
 	"context"
 	"fmt"
 	"log/slog"
 	"time"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/dto"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/ports/ws"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
 
 type MessageBroadcastWithPubImpl struct {

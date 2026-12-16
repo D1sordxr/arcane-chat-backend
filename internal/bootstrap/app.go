@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"awesome-chat/internal/domain/app/ports"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +8,8 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/app/ports"
 )
 
 const defaultShutdownTimeout = 15 * time.Second

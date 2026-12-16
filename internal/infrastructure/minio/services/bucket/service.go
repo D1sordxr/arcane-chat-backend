@@ -7,7 +7,7 @@ import (
 
 	"github.com/minio/minio-go/v7"
 
-	root "awesome-chat/internal/infrastructure/minio"
+	root "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/minio"
 )
 
 type Service struct {
