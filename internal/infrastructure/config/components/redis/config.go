@@ -1,17 +1,14 @@
 package redis
 
-import "awesome-chat/internal/infrastructure/config/env"
+import (
+	pkgredis "github.com/D1sordxr/packages/redis"
 
-type Config struct {
-	ClientAddress string
-	Password      string
-	Channel       string
-}
+	"awesome-chat/internal/infrastructure/config/env"
+)
 
-func NewConfig(l *env.Loader) Config {
-	return Config{
-		ClientAddress: l.String("REDIS_ADDRESS"),
-		Password:      l.StringDefault("REDIS_PASSWORD", ""),
-		Channel:       l.StringDefault("REDIS_CHANNEL", ""),
+func NewConfig(l *env.Loader) pkgredis.Config {
+	return pkgredis.Config{
+		Addr:     l.String("REDIS_ADDRESS"),
+		Password: l.StringDefault("REDIS_PASSWORD", ""),
 	}
 }

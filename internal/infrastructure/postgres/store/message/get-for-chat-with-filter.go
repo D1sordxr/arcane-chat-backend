@@ -4,17 +4,18 @@ import (
 	"context"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
+
 	"awesome-chat/internal/domain/core/message/entity"
 	"awesome-chat/internal/domain/core/message/vo"
-	"awesome-chat/internal/domain/core/shared/ports"
 )
 
 type GetForChatWithFilter struct {
-	executor ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewGetForChatWithFilter(executor ports.ExecutorManager) *GetForChatWithFilter {
-	return &GetForChatWithFilter{executor: executor}
+func NewGetForChatWithFilter(q exec.Querier) *GetForChatWithFilter {
+	return &GetForChatWithFilter{q: q}
 }
 
 func (s *GetForChatWithFilter) List(
@@ -31,7 +32,7 @@ func (s *GetForChatWithFilter) List(
         ORDER BY id DESC
         LIMIT $3`
 
-	rows, err := s.executor.GetPoolExecutor().Query(ctx, query, filter.ChatID, filter.Cursor, filter.Limit)
+	rows, err := s.q.GetExecutor(ctx).Query(ctx, query, filter.ChatID, filter.Cursor, filter.Limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

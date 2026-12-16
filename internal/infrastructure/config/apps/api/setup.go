@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/D1sordxr/packages/log"
+	pkgpostgres "github.com/D1sordxr/packages/postgres"
 
 	"awesome-chat/internal/infrastructure/config/apps"
 	"awesome-chat/internal/infrastructure/config/components/cookie"
@@ -19,7 +20,7 @@ import (
 type Config struct {
 	Env        apps.AppEnv
 	Log        log.Config
-	Storage    postgres.Config
+	Storage    pkgpostgres.Config
 	MinIO      minio.Config
 	HTTPServer http.Config
 	GRPCServer grpcserver.Config

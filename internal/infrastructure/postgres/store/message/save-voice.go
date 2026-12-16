@@ -4,16 +4,17 @@ import (
 	"context"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
+
 	"awesome-chat/internal/domain/core/message/entity"
 	"awesome-chat/internal/domain/core/message/vo"
-	"awesome-chat/internal/domain/core/shared/ports"
 )
 
 type SaveVoiceStore struct {
-	executor ports.ExecutorManager
+	executor exec.Executor
 }
 
-func NewSaveVoiceStore(executor ports.ExecutorManager) *SaveVoiceStore {
+func NewSaveVoiceStore(executor exec.Executor) *SaveVoiceStore {
 	return &SaveVoiceStore{executor: executor}
 }
 

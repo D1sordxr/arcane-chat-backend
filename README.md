@@ -7,7 +7,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis%20Streams-DC382D?style=flat-square&logo=redis&logoColor=white)
 ![MinIO](https://img.shields.io/badge/MinIO-C72E49?style=flat-square&logo=minio&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/k3d%20+%20Vault-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/kubeadm%20+%20Vault-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
 
 Part of the **Awesome Chat** ecosystem: **Backend** · [Proto contracts](https://github.com/D1sordxr/awesome-chat-proto) · [Frontend](https://github.com/D1sordxr/awesome-chat-frontend) · Deploy (`awesome-chat-deploy`)
 
@@ -56,11 +56,11 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 | `api`: gRPC services, gateway, cookie auth, error mapping, request logging | done |
 | Schema rewrite (migration 3), outbox table written in the message transaction | done |
 | Configuration from environment only, one Dockerfile for all binaries | done |
-| Shared infrastructure moved to [`D1sordxr/packages`](https://github.com/D1sordxr/packages) | in progress: logging done; gRPC server, interceptors, app runner, Postgres and Redis next |
+| Shared infrastructure moved to [`D1sordxr/packages`](https://github.com/D1sordxr/packages) | in progress: logging done; Postgres, Redis and HTTP server next |
 | `outbox-processor` publishing to Redis Streams instead of Kafka | to do |
 | `ws-server` as a gRPC client of `api`, reading the stream for fan-out | to do: still trusts the user id in the path and publishes to the stream itself |
-| Removing Kafka: `topic-creator`, the Kafka producer and consumer | to do |
-| `worker` (batched persistence from the stream) | to be removed: persistence moves into `api` |
+| Removing Kafka: `topic-creator` and consumer removed; producer goes with `outbox-processor` migration | in progress |
+| `worker` (batched persistence from the stream) | removed: persistence lives in `api` |
 | Deduplication by `idempotency_key`: the contract requires the key, the server does not use it yet | to do |
 | Outbox throughput: LISTEN/NOTIFY wake-up, drain until empty, bigger batches | to do |
 
@@ -73,11 +73,10 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 | `cmd/outbox-processor` | Outbox relay |
 | `cmd/migrate` | goose migrations, run as a Job before the services |
 | `cmd/broadcaster` | Load generator: a WebSocket client that floods a chat |
-| `cmd/worker`, `cmd/topic-creator` | Legacy, removed with the Kafka path |
 
 ## Running
 
-There is no docker-compose. PostgreSQL, Redis and MinIO run in the local k3d cluster from `awesome-chat-deploy`, with passwords from Vault.
+There is no docker-compose. PostgreSQL, Redis and MinIO run in the kubeadm cluster from `awesome-chat-deploy`, with passwords from Vault.
 
 ```bash
 make run             # api with local.env: HTTP gateway :8080, gRPC :9090
@@ -127,4 +126,4 @@ migrations/            # goose SQL migrations
 
 ## Tech
 
-Go 1.27 · gRPC · grpc-gateway · buf · protovalidate · gorilla/websocket · pgx v5 · go-redis v9 · MinIO · goose · log/slog · [D1sordxr/packages](https://github.com/D1sordxr/packages) · k3d · Vault · External Secrets Operator
+Go 1.27 · gRPC · grpc-gateway · buf · protovalidate · gorilla/websocket · pgx v5 · go-redis v9 · MinIO · goose · log/slog · [D1sordxr/packages](https://github.com/D1sordxr/packages) · kubeadm · Vault · External Secrets Operator

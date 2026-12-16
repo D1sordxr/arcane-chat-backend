@@ -1,8 +1,9 @@
 package entity
 
 import (
-	"github.com/google/uuid"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type Message struct {
@@ -11,13 +12,6 @@ type Message struct {
 	ChatID    uuid.UUID `json:"chat_id"`
 	Content   string    `json:"content"`
 	Timestamp time.Time `json:"timestamp"`
-}
-
-type OldMessage struct {
-	ID      int    `json:"id"`
-	UserID  string `json:"user_id"`
-	ChatID  string `json:"chat_id"`
-	Content string `json:"data"`
 }
 
 type MessageForPreview struct {

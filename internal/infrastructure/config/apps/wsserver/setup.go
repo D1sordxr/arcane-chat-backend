@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/D1sordxr/packages/log"
+	pkgredis "github.com/D1sordxr/packages/redis"
 
 	"awesome-chat/internal/infrastructure/config/apps"
 	"awesome-chat/internal/infrastructure/config/components/http"
@@ -16,7 +17,7 @@ type Config struct {
 	Env        apps.AppEnv
 	Log        log.Config
 	HTTPServer http.Config
-	Redis      redis.Config
+	Redis      pkgredis.Config
 }
 
 func NewConfig() (*Config, error) {

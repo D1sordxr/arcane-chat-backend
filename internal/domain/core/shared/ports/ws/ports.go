@@ -1,15 +1,11 @@
 package ws
 
 import (
-	"awesome-chat/internal/domain/core/message/entity"
-	"awesome-chat/internal/infrastructure/ws/chathub"
 	"context"
 	"net/http"
-)
 
-type Broadcaster interface {
-	Broadcast(ctx context.Context, message entity.OldMessage, payload []byte) error
-}
+	"awesome-chat/internal/infrastructure/ws/chathub"
+)
 
 type Upgrader interface {
 	HandleWebSocket(

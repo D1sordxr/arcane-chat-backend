@@ -4,16 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
-
-	"awesome-chat/internal/domain/core/shared/ports"
 )
 
 type CreateWithMembersStore struct {
-	executor ports.ExecutorManager
+	executor exec.Executor
 }
 
-func NewCreateWithMembersStore(e ports.ExecutorManager) *CreateWithMembersStore {
+func NewCreateWithMembersStore(e exec.Executor) *CreateWithMembersStore {
 	return &CreateWithMembersStore{executor: e}
 }
 

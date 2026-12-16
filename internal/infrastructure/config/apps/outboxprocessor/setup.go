@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/D1sordxr/packages/log"
+	pkgpostgres "github.com/D1sordxr/packages/postgres"
 
 	"awesome-chat/internal/infrastructure/config/apps"
 	"awesome-chat/internal/infrastructure/config/components/kafka"
@@ -15,7 +16,7 @@ import (
 type Config struct {
 	Env           apps.AppEnv
 	Log           log.Config
-	Storage       postgres.Config
+	Storage       pkgpostgres.Config
 	MessageBroker kafka.Config
 }
 

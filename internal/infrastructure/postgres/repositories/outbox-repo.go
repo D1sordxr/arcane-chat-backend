@@ -1,21 +1,23 @@
 package repositories
 
 import (
-	"awesome-chat/internal/domain/core/shared/outbox/entity"
-	"awesome-chat/internal/domain/core/shared/ports"
 	"context"
+
+	exec "github.com/D1sordxr/packages/postgres/executor"
+
+	"awesome-chat/internal/domain/core/shared/outbox/entity"
 )
 
 type OutboxRepo struct {
-	e ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewOutboxRepo(e ports.ExecutorManager) *OutboxRepo {
-	return &OutboxRepo{e: e}
+func NewOutboxRepo(q exec.Querier) *OutboxRepo {
+	return &OutboxRepo{q: q}
 }
 
 func (r *OutboxRepo) Save(ctx context.Context, outbox entity.Outbox) error {
-	executor := r.e.GetExecutor(ctx)
+	executor := r.q.GetExecutor(ctx)
 	query := `
 		INSERT INTO outbox (
 			id,

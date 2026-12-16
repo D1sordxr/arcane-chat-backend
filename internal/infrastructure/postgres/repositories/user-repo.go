@@ -1,24 +1,26 @@
 package repositories
 
 import (
-	"awesome-chat/internal/domain/core/shared/ports"
-	"awesome-chat/internal/domain/core/user/entity"
 	"context"
 	"fmt"
+
+	exec "github.com/D1sordxr/packages/postgres/executor"
+
+	"awesome-chat/internal/domain/core/user/entity"
 )
 
 type UserRepo struct {
-	e ports.ExecutorManager
+	q exec.Querier
 }
 
-func NewUserRepo(e ports.ExecutorManager) *UserRepo {
-	return &UserRepo{e: e}
+func NewUserRepo(q exec.Querier) *UserRepo {
+	return &UserRepo{q: q}
 }
 
 func (r *UserRepo) Save(ctx context.Context, user entity.User) error {
 	const op = "postgres.UserRepo.Save"
 
-	conn := r.e.GetExecutor(ctx)
+	conn := r.q.GetExecutor(ctx)
 	query := `INSERT INTO users (
                   id,
                   email,
