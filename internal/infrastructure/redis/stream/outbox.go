@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 const (
@@ -36,7 +36,7 @@ func NewOutboxPublisher(client redis.UniversalClient, stream string, maxLen int6
 	}
 }
 
-func (p *OutboxPublisher) PublishBatch(ctx context.Context, records []entity.Outbox) ([]uuid.UUID, error) {
+func (p *OutboxPublisher) PublishBatch(ctx context.Context, records []domainOutbox.Outbox) ([]uuid.UUID, error) {
 	if len(records) == 0 {
 		return nil, nil
 	}

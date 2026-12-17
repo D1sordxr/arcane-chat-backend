@@ -21,9 +21,7 @@ import (
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/command"
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
-	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
-	userVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
 	httpCfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
 	userHandler "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler/user"
@@ -171,15 +169,15 @@ func TestCookieIsForwardedAsAuthorizationMetadata(t *testing.T) {
 	userID := uuid.New()
 
 	s.parser.EXPECT().
-		Do(userVO.JWTToken(testToken)).
-		Return(userVO.IDClaims(userID.String()), userVO.EmailClaims(testEmail), nil)
+		Do(domainUser.JWTToken(testToken)).
+		Return(domainUser.IDClaims(userID.String()), domainUser.EmailClaims(testEmail), nil)
 
 	s.useCase.EXPECT().
 		Read(gomock.Any(), query.ReadIn{UserID: userID}).
-		Return(query.ReadOut{User: entity.User{
+		Return(query.ReadOut{User: domainUser.User{
 			UserID:   userID,
 			Username: "oleg",
-			Email:    userVO.Email(testEmail),
+			Email:    domainUser.Email(testEmail),
 		}}, nil)
 
 	req, err := http.NewRequestWithContext(
@@ -437,7 +435,7 @@ func TestRegisterDuplicateEmailReturnsConflict(t *testing.T) {
 			Email:    testEmail,
 			Password: "secret-password",
 		}).
-		Return(command.RegisterOut{}, userErrors.ErrUserAlreadyExists)
+		Return(command.RegisterOut{}, domainUser.ErrAlreadyExists)
 
 	resp, err := server.Client().Post(
 		server.URL+"/v1/auth/register",

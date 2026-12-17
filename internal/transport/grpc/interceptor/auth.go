@@ -13,7 +13,7 @@ import (
 
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/identity"
 )
 
@@ -31,7 +31,7 @@ var PublicMethods = []string{
 }
 
 type tokenParser interface {
-	Do(token vo.JWTToken) (vo.IDClaims, vo.EmailClaims, error)
+	Do(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error)
 }
 
 type Auth struct {
@@ -86,7 +86,7 @@ func (a *Auth) authenticate(ctx context.Context) (identity.Identity, error) {
 		token = token[len(bearerPrefix):]
 	}
 
-	idClaim, emailClaim, err := a.parser.Do(vo.JWTToken(token))
+	idClaim, emailClaim, err := a.parser.Do(domainUser.JWTToken(token))
 	if err != nil {
 		return identity.Identity{}, status.Error(codes.Unauthenticated, "invalid or expired token")
 	}

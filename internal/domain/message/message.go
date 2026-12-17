@@ -1,4 +1,4 @@
-package entity
+package message
 
 import (
 	"time"
@@ -33,7 +33,7 @@ type Message struct {
 	IdempotencyKey uuid.UUID `json:"-"`
 }
 
-type MessageForPreview struct {
+type Preview struct {
 	ID        int64     `json:"id"`
 	SenderID  uuid.UUID `json:"sender_id"`
 	Type      Type      `json:"type"`
@@ -41,4 +41,19 @@ type MessageForPreview struct {
 	Voice     *Voice    `json:"voice,omitempty"`
 	IsEdited  bool      `json:"is_edited"`
 	Timestamp time.Time `json:"timestamp"`
+}
+
+type ReadFilter struct {
+	ChatID uuid.UUID `json:"chat_id"`
+	Limit  int       `json:"limit,omitempty"`
+	Cursor int64     `json:"cursor,omitempty"`
+}
+
+type SaveVoiceData struct {
+	UserID          uuid.UUID
+	ChatID          uuid.UUID
+	ObjectKey       string
+	DurationSeconds int
+	Waveform        []byte
+	IdempotencyKey  uuid.UUID
 }

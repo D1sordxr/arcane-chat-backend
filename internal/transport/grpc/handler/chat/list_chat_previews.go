@@ -9,7 +9,7 @@ import (
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/query"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler"
 )
 
@@ -38,7 +38,7 @@ func (h *HandlerImpl) ListChatPreviews(
 	}, nil
 }
 
-func toProtoChatPreview(preview entity.ChatPreview) *v1.ChatPreview {
+func toProtoChatPreview(preview domainChat.Preview) *v1.ChatPreview {
 	participants := make([]*v1.Participant, 0, len(preview.Participants))
 	for _, participant := range preview.Participants {
 		participants = append(participants, &v1.Participant{

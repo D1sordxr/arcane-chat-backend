@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 type List struct {
@@ -18,7 +18,7 @@ func NewList(reader port.Reader) *List {
 type ListIn struct{}
 
 type ListOut struct {
-	Users []entity.User
+	Users []domainUser.User
 }
 
 func (q *List) Handle(ctx context.Context, _ ListIn) (ListOut, error) {

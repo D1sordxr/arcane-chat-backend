@@ -12,7 +12,7 @@ package mocks
 import (
 	reflect "reflect"
 
-	vo "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	user "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -41,11 +41,11 @@ func (m *MocktokenParser) EXPECT() *MocktokenParserMockRecorder {
 }
 
 // Do mocks base method.
-func (m *MocktokenParser) Do(token vo.JWTToken) (vo.IDClaims, vo.EmailClaims, error) {
+func (m *MocktokenParser) Do(token user.JWTToken) (user.IDClaims, user.EmailClaims, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Do", token)
-	ret0, _ := ret[0].(vo.IDClaims)
-	ret1, _ := ret[1].(vo.EmailClaims)
+	ret0, _ := ret[0].(user.IDClaims)
+	ret1, _ := ret[1].(user.EmailClaims)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
 }

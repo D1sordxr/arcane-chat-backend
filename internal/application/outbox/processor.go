@@ -8,14 +8,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 const defaultBatchSize = 100
 
 type Store interface {
-	ClaimPending(ctx context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error)
+	ClaimPending(ctx context.Context, entityNames []domainOutbox.EntityName, limit int) ([]domainOutbox.Outbox, error)
 	MarkProcessed(ctx context.Context, ids []uuid.UUID) error
 }
 
@@ -24,14 +23,14 @@ type TxManager interface {
 }
 
 type Publisher interface {
-	PublishBatch(ctx context.Context, records []entity.Outbox) ([]uuid.UUID, error)
+	PublishBatch(ctx context.Context, records []domainOutbox.Outbox) ([]uuid.UUID, error)
 }
 
 type Processor struct {
 	store       Store
 	tx          TxManager
 	publisher   Publisher
-	entityNames []vo.EntityName
+	entityNames []domainOutbox.EntityName
 	batchSize   int
 }
 
@@ -39,7 +38,7 @@ func NewProcessor(
 	store Store,
 	tx TxManager,
 	publisher Publisher,
-	entityNames []vo.EntityName,
+	entityNames []domainOutbox.EntityName,
 	batchSize int,
 ) *Processor {
 	if batchSize <= 0 {

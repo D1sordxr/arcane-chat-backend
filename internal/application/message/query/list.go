@@ -6,9 +6,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port"
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
 )
 
 const (
@@ -33,7 +32,7 @@ type ListIn struct {
 }
 
 type ListOut struct {
-	Messages   []entity.MessageForPreview
+	Messages   []domainMessage.Preview
 	NextCursor int64
 	HasMore    bool
 }
@@ -45,7 +44,7 @@ func (q *List) Handle(ctx context.Context, in ListIn) (ListOut, error) {
 	}
 
 	if !isMember {
-		return ListOut{}, chatErrors.ErrChatAccessDenied
+		return ListOut{}, domainChat.ErrAccessDenied
 	}
 
 	limit := in.Limit
@@ -56,7 +55,7 @@ func (q *List) Handle(ctx context.Context, in ListIn) (ListOut, error) {
 		limit = maxLimit
 	}
 
-	messages, err := q.reader.List(ctx, vo.ReadFilter{
+	messages, err := q.reader.List(ctx, domainMessage.ReadFilter{
 		ChatID: in.ChatID,
 		Limit:  limit,
 		Cursor: in.Cursor,

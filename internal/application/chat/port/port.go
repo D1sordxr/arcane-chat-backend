@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 //go:generate mockgen -source=port.go -destination=mocks/port_mocks.go -package=mocks
@@ -18,17 +18,16 @@ type Repository interface {
 }
 
 type Outbox interface {
-	Save(ctx context.Context, outbox outboxEntity.Outbox) error
+	Save(ctx context.Context, outbox domainOutbox.Outbox) error
 }
 
 type Validator interface {
-	Exists(ctx context.Context, chatID uuid.UUID) error
 	IsMember(ctx context.Context, chatID uuid.UUID, userID uuid.UUID) (bool, error)
 }
 
 type PreviewReader interface {
-	Previews(ctx context.Context, userID uuid.UUID) ([]entity.ChatPreview, error)
-	BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]entity.Participant, error)
+	Previews(ctx context.Context, userID uuid.UUID) ([]domainChat.Preview, error)
+	BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]domainChat.Participant, error)
 }
 
 type UserValidator interface {

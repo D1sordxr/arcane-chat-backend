@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
@@ -30,7 +30,7 @@ func NewFanoutHandler(log *slog.Logger, target FanoutTarget) *FanoutHandler {
 
 func (f *FanoutHandler) HandleEvent(_ context.Context, event stream.Event) error {
 	switch event.Entity {
-	case string(outboxVO.MessageEntity):
+	case string(domainOutbox.EntityMessage):
 		var msg chathub.Message
 		if err := json.Unmarshal(event.Payload, &msg); err != nil {
 			return fmt.Errorf("unmarshal message payload: %w", err)
@@ -46,7 +46,7 @@ func (f *FanoutHandler) HandleEvent(_ context.Context, event stream.Event) error
 
 		f.target.Broadcast(msg.ChatID, frame)
 		return nil
-	case string(outboxVO.ChatMemberAddedEntity):
+	case string(domainOutbox.EntityChatMemberAdded):
 		var ev chathub.MemberAddedEvent
 		if err := json.Unmarshal(event.Payload, &ev); err != nil {
 			return fmt.Errorf("unmarshal chat member added payload: %w", err)

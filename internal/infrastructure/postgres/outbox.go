@@ -7,8 +7,7 @@ import (
 	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 type OutboxStore struct {
@@ -19,7 +18,7 @@ func NewOutboxStore(executor exec.Executor) *OutboxStore {
 	return &OutboxStore{executor: executor}
 }
 
-func (s *OutboxStore) Save(ctx context.Context, outbox entity.Outbox) error {
+func (s *OutboxStore) Save(ctx context.Context, outbox domainOutbox.Outbox) error {
 	const op = "postgres.OutboxStore.Save"
 
 	const query = `
@@ -44,7 +43,7 @@ func (s *OutboxStore) Save(ctx context.Context, outbox entity.Outbox) error {
 	return nil
 }
 
-func (s *OutboxStore) ClaimPending(ctx context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error) {
+func (s *OutboxStore) ClaimPending(ctx context.Context, entityNames []domainOutbox.EntityName, limit int) ([]domainOutbox.Outbox, error) {
 	const op = "postgres.OutboxStore.ClaimPending"
 
 	if len(entityNames) == 0 {
@@ -73,15 +72,15 @@ func (s *OutboxStore) ClaimPending(ctx context.Context, entityNames []vo.EntityN
 		LIMIT $3
 		FOR UPDATE SKIP LOCKED`
 
-	rows, err := tx.Query(ctx, query, names, vo.StatusPending, limit)
+	rows, err := tx.Query(ctx, query, names, domainOutbox.StatusPending, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: query outbox: %w", op, err)
 	}
 	defer rows.Close()
 
-	var outboxes []entity.Outbox
+	var outboxes []domainOutbox.Outbox
 	for rows.Next() {
-		var record entity.Outbox
+		var record domainOutbox.Outbox
 		if err = rows.Scan(
 			&record.OutboxID,
 			&record.EntityName,
@@ -117,7 +116,7 @@ func (s *OutboxStore) MarkProcessed(ctx context.Context, ids []uuid.UUID) error 
 		SET status = $1, updated_at = NOW()
 		WHERE id = ANY($2)`
 
-	if _, err = tx.Exec(ctx, query, vo.StatusProcessed, ids); err != nil {
+	if _, err = tx.Exec(ctx, query, domainOutbox.StatusProcessed, ids); err != nil {
 		return fmt.Errorf("%s: execute update: %w", op, err)
 	}
 

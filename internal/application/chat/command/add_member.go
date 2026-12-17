@@ -8,10 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/port"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 type AddMember struct {
@@ -53,7 +51,7 @@ func (c *AddMember) Handle(ctx context.Context, in AddMemberIn) (AddMemberOut, e
 	}
 
 	if !callerIsMember {
-		return AddMemberOut{}, chatErrors.ErrChatAccessDenied
+		return AddMemberOut{}, domainChat.ErrAccessDenied
 	}
 
 	if err = c.users.ValidateByID(ctx, in.UserID); err != nil {
@@ -66,10 +64,10 @@ func (c *AddMember) Handle(ctx context.Context, in AddMemberIn) (AddMemberOut, e
 	}
 
 	if alreadyMember {
-		return AddMemberOut{}, chatErrors.ErrChatMemberExists
+		return AddMemberOut{}, domainChat.ErrMemberExists
 	}
 
-	payload, err := json.Marshal(entity.MemberAddedEvent{
+	payload, err := json.Marshal(domainChat.MemberAddedEvent{
 		ChatID: in.ChatID,
 		UserID: in.UserID,
 	})
@@ -82,10 +80,10 @@ func (c *AddMember) Handle(ctx context.Context, in AddMemberIn) (AddMemberOut, e
 			return addErr
 		}
 
-		return c.outbox.Save(txCtx, outboxEntity.Outbox{
+		return c.outbox.Save(txCtx, domainOutbox.Outbox{
 			OutboxID:   uuid.New(),
-			EntityName: outboxVO.ChatMemberAddedEntity,
-			Status:     outboxVO.StatusPending,
+			EntityName: domainOutbox.EntityChatMemberAdded,
+			Status:     domainOutbox.StatusPending,
 			Payload:    payload,
 		})
 	}); err != nil {

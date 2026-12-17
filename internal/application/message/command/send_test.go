@@ -11,11 +11,9 @@ import (
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/command"
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port/mocks"
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 func TestSendDeniesNonMember(t *testing.T) {
@@ -38,8 +36,8 @@ func TestSendDeniesNonMember(t *testing.T) {
 		IdempotencyKey: uuid.New(),
 	})
 
-	if !errors.Is(err, chatErrors.ErrChatAccessDenied) {
-		t.Fatalf("err = %v, want %v", err, chatErrors.ErrChatAccessDenied)
+	if !errors.Is(err, domainChat.ErrAccessDenied) {
+		t.Fatalf("err = %v, want %v", err, domainChat.ErrAccessDenied)
 	}
 }
 
@@ -53,11 +51,11 @@ func TestSendWritesMessageAndOutboxInOneTransaction(t *testing.T) {
 	tx := mocks.NewMockTxManager(ctrl)
 
 	senderID, chatID, idemKey := uuid.New(), uuid.New(), uuid.New()
-	saved := entity.Message{
+	saved := domainMessage.Message{
 		ID:      42,
 		UserID:  senderID,
 		ChatID:  chatID,
-		Type:    entity.TypeText,
+		Type:    domainMessage.TypeText,
 		Content: "hello",
 	}
 
@@ -70,10 +68,10 @@ func TestSendWritesMessageAndOutboxInOneTransaction(t *testing.T) {
 		})
 
 	repo.EXPECT().
-		Save(gomock.Any(), entity.Message{
+		Save(gomock.Any(), domainMessage.Message{
 			UserID:         senderID,
 			ChatID:         chatID,
-			Type:           entity.TypeText,
+			Type:           domainMessage.TypeText,
 			Content:        "hello",
 			IdempotencyKey: idemKey,
 		}).
@@ -81,12 +79,12 @@ func TestSendWritesMessageAndOutboxInOneTransaction(t *testing.T) {
 
 	outbox.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, record outboxEntity.Outbox) error {
-			if record.EntityName != outboxVO.MessageEntity {
-				t.Errorf("entity name = %q, want %q", record.EntityName, outboxVO.MessageEntity)
+		DoAndReturn(func(_ context.Context, record domainOutbox.Outbox) error {
+			if record.EntityName != domainOutbox.EntityMessage {
+				t.Errorf("entity name = %q, want %q", record.EntityName, domainOutbox.EntityMessage)
 			}
-			if record.Status != outboxVO.StatusPending {
-				t.Errorf("status = %q, want %q", record.Status, outboxVO.StatusPending)
+			if record.Status != domainOutbox.StatusPending {
+				t.Errorf("status = %q, want %q", record.Status, domainOutbox.StatusPending)
 			}
 			if len(record.Payload) == 0 {
 				t.Error("outbox payload is empty")
@@ -122,11 +120,11 @@ func TestSendDeduplicatesRetryWithoutWritingSecondOutbox(t *testing.T) {
 	tx := mocks.NewMockTxManager(ctrl)
 
 	senderID, chatID, idemKey := uuid.New(), uuid.New(), uuid.New()
-	existing := entity.Message{
+	existing := domainMessage.Message{
 		ID:      42,
 		UserID:  senderID,
 		ChatID:  chatID,
-		Type:    entity.TypeText,
+		Type:    domainMessage.TypeText,
 		Content: "hello",
 	}
 
@@ -139,10 +137,10 @@ func TestSendDeduplicatesRetryWithoutWritingSecondOutbox(t *testing.T) {
 		})
 
 	repo.EXPECT().
-		Save(gomock.Any(), entity.Message{
+		Save(gomock.Any(), domainMessage.Message{
 			UserID:         senderID,
 			ChatID:         chatID,
-			Type:           entity.TypeText,
+			Type:           domainMessage.TypeText,
 			Content:        "hello",
 			IdempotencyKey: idemKey,
 		}).
@@ -175,12 +173,12 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 	tx := mocks.NewMockTxManager(ctrl)
 
 	senderID, chatID, idemKey := uuid.New(), uuid.New(), uuid.New()
-	saved := entity.Message{
+	saved := domainMessage.Message{
 		ID:     77,
 		UserID: senderID,
 		ChatID: chatID,
-		Type:   entity.TypeVoice,
-		Voice: &entity.Voice{
+		Type:   domainMessage.TypeVoice,
+		Voice: &domainMessage.Voice{
 			ObjectKey:       "chat/voice.webm",
 			DurationSeconds: 12,
 		},
@@ -195,7 +193,7 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 		})
 
 	repo.EXPECT().
-		SaveVoice(gomock.Any(), vo.SaveVoiceData{
+		SaveVoice(gomock.Any(), domainMessage.SaveVoiceData{
 			UserID:          senderID,
 			ChatID:          chatID,
 			ObjectKey:       "chat/voice.webm",
@@ -206,15 +204,15 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 
 	outbox.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, record outboxEntity.Outbox) error {
-			if record.EntityName != outboxVO.MessageEntity {
-				t.Errorf("entity name = %q, want %q", record.EntityName, outboxVO.MessageEntity)
+		DoAndReturn(func(_ context.Context, record domainOutbox.Outbox) error {
+			if record.EntityName != domainOutbox.EntityMessage {
+				t.Errorf("entity name = %q, want %q", record.EntityName, domainOutbox.EntityMessage)
 			}
-			var decoded entity.Message
+			var decoded domainMessage.Message
 			if err := json.Unmarshal(record.Payload, &decoded); err != nil {
 				t.Fatalf("unmarshal payload: %v", err)
 			}
-			if decoded.Type != entity.TypeVoice || decoded.Voice == nil || decoded.Voice.ObjectKey != "chat/voice.webm" {
+			if decoded.Type != domainMessage.TypeVoice || decoded.Voice == nil || decoded.Voice.ObjectKey != "chat/voice.webm" {
 				t.Errorf("decoded voice outbox = %+v", decoded)
 			}
 			return nil
@@ -247,12 +245,12 @@ func TestSendVoiceDeduplicatesRetryWithoutSecondOutbox(t *testing.T) {
 	tx := mocks.NewMockTxManager(ctrl)
 
 	senderID, chatID, idemKey := uuid.New(), uuid.New(), uuid.New()
-	existing := entity.Message{
+	existing := domainMessage.Message{
 		ID:     77,
 		UserID: senderID,
 		ChatID: chatID,
-		Type:   entity.TypeVoice,
-		Voice: &entity.Voice{
+		Type:   domainMessage.TypeVoice,
+		Voice: &domainMessage.Voice{
 			ObjectKey:       "chat/voice.webm",
 			DurationSeconds: 12,
 		},

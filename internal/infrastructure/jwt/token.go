@@ -7,8 +7,7 @@ import (
 
 	jwtlib "github.com/golang-jwt/jwt/v5"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 const (
@@ -26,7 +25,7 @@ func NewTokenCreator(secretKey string) *TokenCreator {
 	return &TokenCreator{secretKey: secretKey}
 }
 
-func (c *TokenCreator) Do(user entity.User) (string, error) {
+func (c *TokenCreator) Do(user domainUser.User) (string, error) {
 	token := jwtlib.New(jwtlib.SigningMethodHS256)
 
 	claims := token.Claims.(jwtlib.MapClaims)
@@ -54,7 +53,7 @@ func NewTokenParser(log *slog.Logger, secretKey string) *TokenParser {
 	}
 }
 
-func (p *TokenParser) Do(tokenStr vo.JWTToken) (vo.IDClaims, vo.EmailClaims, error) {
+func (p *TokenParser) Do(tokenStr domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
 	token, err := jwtlib.Parse(string(tokenStr), func(token *jwtlib.Token) (any, error) {
 		if _, ok := token.Method.(*jwtlib.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -82,5 +81,5 @@ func (p *TokenParser) Do(tokenStr vo.JWTToken) (vo.IDClaims, vo.EmailClaims, err
 
 	p.log.Debug("JWT claims parsed", "id", id)
 
-	return vo.IDClaims(id), vo.EmailClaims(email), nil
+	return domainUser.IDClaims(id), domainUser.EmailClaims(email), nil
 }

@@ -7,8 +7,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
-	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 type Login struct {
@@ -32,34 +31,34 @@ type LoginOut struct {
 }
 
 func (c *Login) Handle(ctx context.Context, in LoginIn) (LoginOut, error) {
-	email, err := vo.NewEmail(in.Email)
+	email, err := domainUser.NewEmail(in.Email)
 	if err != nil {
 		return LoginOut{}, err
 	}
 
-	user, err := c.provider.ByEmail(ctx, email.String())
+	found, err := c.provider.ByEmail(ctx, email.String())
 	if err != nil {
-		if errors.Is(err, userErrors.ErrUserDoesNotExist) {
-			return LoginOut{}, userErrors.ErrInvalidCredentials
+		if errors.Is(err, domainUser.ErrDoesNotExist) {
+			return LoginOut{}, domainUser.ErrInvalidCredentials
 		}
 		return LoginOut{}, err
 	}
 
-	if err = bcrypt.CompareHashAndPassword(user.Password, []byte(in.Password)); err != nil {
+	if err = bcrypt.CompareHashAndPassword(found.Password, []byte(in.Password)); err != nil {
 		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
-			return LoginOut{}, userErrors.ErrInvalidCredentials
+			return LoginOut{}, domainUser.ErrInvalidCredentials
 		}
 		return LoginOut{}, err
 	}
 
-	token, err := c.tokens.Do(user)
+	token, err := c.tokens.Do(found)
 	if err != nil {
 		return LoginOut{}, err
 	}
 
 	return LoginOut{
-		UserID:   user.UserID.String(),
-		Username: user.Username,
+		UserID:   found.UserID.String(),
+		Username: found.Username,
 		Token:    token,
 	}, nil
 }

@@ -10,9 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
-	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 const uniqueViolationCode = "23505"
@@ -25,7 +23,7 @@ func NewUserStore(q exec.Querier) *UserStore {
 	return &UserStore{q: q}
 }
 
-func (s *UserStore) Save(ctx context.Context, user entity.User) error {
+func (s *UserStore) Save(ctx context.Context, user domainUser.User) error {
 	const op = "postgres.UserStore.Save"
 
 	const query = `
@@ -50,7 +48,7 @@ func (s *UserStore) Save(ctx context.Context, user entity.User) error {
 	); err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolationCode {
-			return fmt.Errorf("%s: %w", op, userErrors.ErrUserAlreadyExists)
+			return fmt.Errorf("%s: %w", op, domainUser.ErrAlreadyExists)
 		}
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -58,7 +56,7 @@ func (s *UserStore) Save(ctx context.Context, user entity.User) error {
 	return nil
 }
 
-func (s *UserStore) All(ctx context.Context) ([]entity.User, error) {
+func (s *UserStore) All(ctx context.Context) ([]domainUser.User, error) {
 	const op = "postgres.UserStore.All"
 
 	const query = `
@@ -73,7 +71,7 @@ func (s *UserStore) All(ctx context.Context) ([]entity.User, error) {
 	}
 	defer rows.Close()
 
-	var users []entity.User
+	var users []domainUser.User
 	for rows.Next() {
 		user, scanErr := scanUser(rows)
 		if scanErr != nil {
@@ -90,7 +88,7 @@ func (s *UserStore) All(ctx context.Context) ([]entity.User, error) {
 	return users, nil
 }
 
-func (s *UserStore) ByID(ctx context.Context, userID uuid.UUID) (entity.User, error) {
+func (s *UserStore) ByID(ctx context.Context, userID uuid.UUID) (domainUser.User, error) {
 	const op = "postgres.UserStore.ByID"
 
 	const query = `
@@ -103,15 +101,15 @@ func (s *UserStore) ByID(ctx context.Context, userID uuid.UUID) (entity.User, er
 
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return entity.User{}, fmt.Errorf("%s: %w", op, userErrors.ErrUserDoesNotExist)
+		return domainUser.User{}, fmt.Errorf("%s: %w", op, domainUser.ErrDoesNotExist)
 	case err != nil:
-		return entity.User{}, fmt.Errorf("%s: %w", op, err)
+		return domainUser.User{}, fmt.Errorf("%s: %w", op, err)
 	default:
 		return user, nil
 	}
 }
 
-func (s *UserStore) ByEmail(ctx context.Context, email string) (entity.User, error) {
+func (s *UserStore) ByEmail(ctx context.Context, email string) (domainUser.User, error) {
 	const op = "postgres.UserStore.ByEmail"
 
 	const query = `
@@ -124,9 +122,9 @@ func (s *UserStore) ByEmail(ctx context.Context, email string) (entity.User, err
 
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return entity.User{}, fmt.Errorf("%s: %w", op, userErrors.ErrUserDoesNotExist)
+		return domainUser.User{}, fmt.Errorf("%s: %w", op, domainUser.ErrDoesNotExist)
 	case err != nil:
-		return entity.User{}, fmt.Errorf("%s: %w", op, err)
+		return domainUser.User{}, fmt.Errorf("%s: %w", op, err)
 	default:
 		return user, nil
 	}
@@ -170,7 +168,7 @@ func (s *UserStore) ValidateByID(ctx context.Context, userID uuid.UUID) error {
 
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return fmt.Errorf("%w: %s", userErrors.ErrUserDoesNotExist, userID)
+		return fmt.Errorf("%w: %s", domainUser.ErrDoesNotExist, userID)
 	case err != nil:
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -191,7 +189,7 @@ func (s *UserStore) ValidateMultiple(ctx context.Context, userIDs []uuid.UUID) e
 		return fmt.Errorf("%s: %w", op, err)
 	case count != len(userIDs):
 		return fmt.Errorf("%s: %w: expected %d, found %d",
-			op, userErrors.ErrNotAllUsersExist, len(userIDs), count,
+			op, domainUser.ErrNotAllExist, len(userIDs), count,
 		)
 	}
 
@@ -202,9 +200,9 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
-func scanUser(row rowScanner) (entity.User, error) {
+func scanUser(row rowScanner) (domainUser.User, error) {
 	var (
-		user  entity.User
+		user  domainUser.User
 		email string
 	)
 
@@ -216,10 +214,10 @@ func scanUser(row rowScanner) (entity.User, error) {
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	); err != nil {
-		return entity.User{}, err
+		return domainUser.User{}, err
 	}
 
-	user.Email = vo.Email(email)
+	user.Email = domainUser.Email(email)
 
 	return user, nil
 }

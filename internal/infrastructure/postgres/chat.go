@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
 )
 
 type ChatStore struct {
@@ -71,22 +71,6 @@ func (s *ChatStore) AddMember(ctx context.Context, chatID uuid.UUID, memberID uu
 	return nil
 }
 
-func (s *ChatStore) Exists(ctx context.Context, id uuid.UUID) error {
-	const op = "postgres.ChatStore.Exists"
-
-	const query = `SELECT 1 FROM chats WHERE id = $1 LIMIT 1`
-
-	var exists int
-	if err := s.executor.GetExecutor(ctx).QueryRow(ctx, query, id).Scan(&exists); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("chat %s not found", id)
-		}
-		return fmt.Errorf("%s: %w", op, err)
-	}
-
-	return nil
-}
-
 func (s *ChatStore) IsMember(ctx context.Context, chatID uuid.UUID, userID uuid.UUID) (bool, error) {
 	const op = "postgres.ChatStore.IsMember"
 
@@ -103,7 +87,7 @@ func (s *ChatStore) IsMember(ctx context.Context, chatID uuid.UUID, userID uuid.
 	return true, nil
 }
 
-func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]entity.ChatPreview, error) {
+func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]domainChat.Preview, error) {
 	const op = "postgres.ChatStore.Previews"
 
 	const query = `
@@ -148,10 +132,10 @@ func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]entity.Ch
 	}
 	defer rows.Close()
 
-	var previews []entity.ChatPreview
+	var previews []domainChat.Preview
 	for rows.Next() {
 		var (
-			cp              entity.ChatPreview
+			cp              domainChat.Preview
 			msgID           pgtype.Int8
 			msgType         pgtype.Text
 			msgText         pgtype.Text
@@ -181,7 +165,7 @@ func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]entity.Ch
 		}
 
 		if msgID.Valid {
-			last := entity.MessagePreview{
+			last := domainChat.MessagePreview{
 				ID:       msgID.Int64,
 				Type:     msgType.String,
 				Text:     msgText.String,
@@ -200,7 +184,7 @@ func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]entity.Ch
 				}(),
 			}
 			if voiceObjectKey.Valid {
-				last.Voice = &entity.VoicePreview{
+				last.Voice = &domainChat.VoicePreview{
 					ObjectKey:       voiceObjectKey.String,
 					DurationSeconds: int(durationSeconds.Int32),
 					Waveform:        waveform,
@@ -219,40 +203,7 @@ func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]entity.Ch
 	return previews, nil
 }
 
-func (s *ChatStore) ParticipantsForChat(ctx context.Context, chatID uuid.UUID) ([]entity.Participant, error) {
-	const op = "postgres.ChatStore.ParticipantsForChat"
-
-	const query = `
-		SELECT
-			u.id,
-			u.username
-		FROM users u
-		JOIN user_chats uc ON u.id = uc.user_id
-		WHERE uc.chat_id = $1`
-
-	rows, err := s.executor.GetExecutor(ctx).Query(ctx, query, chatID)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-	defer rows.Close()
-
-	var participants []entity.Participant
-	for rows.Next() {
-		var p entity.Participant
-		if err = rows.Scan(&p.UserID, &p.Username); err != nil {
-			return nil, fmt.Errorf("%s: %w", op, err)
-		}
-		participants = append(participants, p)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: %w", op, err)
-	}
-
-	return participants, nil
-}
-
-func (s *ChatStore) BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]entity.Participant, error) {
+func (s *ChatStore) BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]domainChat.Participant, error) {
 	const op = "postgres.ChatStore.BatchParticipants"
 
 	const query = `
@@ -271,11 +222,11 @@ func (s *ChatStore) BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) 
 	}
 	defer rows.Close()
 
-	result := make(map[uuid.UUID][]entity.Participant)
+	result := make(map[uuid.UUID][]domainChat.Participant)
 	for rows.Next() {
 		var (
 			chatID      uuid.UUID
-			participant entity.Participant
+			participant domainChat.Participant
 		)
 		if err = rows.Scan(&chatID, &participant.UserID, &participant.Username); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)

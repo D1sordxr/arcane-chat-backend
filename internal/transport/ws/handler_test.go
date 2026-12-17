@@ -17,18 +17,18 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
-	userVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/ws"
 )
 
 type stubTokenParser struct {
-	fn func(token userVO.JWTToken) (userVO.IDClaims, userVO.EmailClaims, error)
+	fn func(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error)
 }
 
-func (s *stubTokenParser) Do(token userVO.JWTToken) (userVO.IDClaims, userVO.EmailClaims, error) {
+func (s *stubTokenParser) Do(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
 	return s.fn(token)
 }
 
@@ -78,9 +78,9 @@ func TestUpgradeRejectsBadOriginAndUnauthorized(t *testing.T) {
 	userID := uuid.New()
 
 	parser := &stubTokenParser{
-		fn: func(token userVO.JWTToken) (userVO.IDClaims, userVO.EmailClaims, error) {
+		fn: func(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
 			if token == "valid-token" {
-				return userVO.IDClaims(userID.String()), "user@example.com", nil
+				return domainUser.IDClaims(userID.String()), "user@example.com", nil
 			}
 			return "", "", errors.New("bad token")
 		},
@@ -150,8 +150,8 @@ func TestUpgradeMapsGRPCListChatsErrors(t *testing.T) {
 
 	userID := uuid.New()
 	parser := &stubTokenParser{
-		fn: func(userVO.JWTToken) (userVO.IDClaims, userVO.EmailClaims, error) {
-			return userVO.IDClaims(userID.String()), "user@example.com", nil
+		fn: func(domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
+			return domainUser.IDClaims(userID.String()), "user@example.com", nil
 		},
 	}
 
@@ -225,11 +225,11 @@ func startWSTestEnv(t *testing.T, sender ws.MessageSender) *wsTestEnv {
 	})
 
 	parser := &stubTokenParser{
-		fn: func(token userVO.JWTToken) (userVO.IDClaims, userVO.EmailClaims, error) {
+		fn: func(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
 			if token != "good-jwt" {
 				return "", "", errors.New("invalid")
 			}
-			return userVO.IDClaims(userID.String()), "user@example.com", nil
+			return domainUser.IDClaims(userID.String()), "user@example.com", nil
 		},
 	}
 
@@ -363,7 +363,7 @@ func TestWebSocketEndToEndSendAndFanout(t *testing.T) {
 	if err := fanout.HandleEvent(context.Background(), stream.Event{
 		StreamID: "1-0",
 		OutboxID: uuid.NewString(),
-		Entity:   string(outboxVO.MessageEntity),
+		Entity:   string(domainOutbox.EntityMessage),
 		Payload:  eventPayload,
 	}); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
@@ -428,7 +428,7 @@ func TestFanoutSubscribesOpenClientOnChatMemberAddedAndDeliversVoice(t *testing.
 	if err := fanout.HandleEvent(context.Background(), stream.Event{
 		StreamID: "2-0",
 		OutboxID: uuid.NewString(),
-		Entity:   string(outboxVO.ChatMemberAddedEntity),
+		Entity:   string(domainOutbox.EntityChatMemberAdded),
 		Payload:  memberPayload,
 	}); err != nil {
 		t.Fatalf("HandleEvent(chat_member_added): %v", err)
@@ -448,7 +448,7 @@ func TestFanoutSubscribesOpenClientOnChatMemberAddedAndDeliversVoice(t *testing.
 	if err := fanout.HandleEvent(context.Background(), stream.Event{
 		StreamID: "2-1",
 		OutboxID: uuid.NewString(),
-		Entity:   string(outboxVO.MessageEntity),
+		Entity:   string(domainOutbox.EntityMessage),
 		Payload:  voicePayload,
 	}); err != nil {
 		t.Fatalf("HandleEvent(voice message): %v", err)

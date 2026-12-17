@@ -9,11 +9,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port"
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 type CreateVoiceUpload struct {
@@ -43,7 +41,7 @@ func (c *CreateVoiceUpload) Handle(ctx context.Context, in CreateVoiceUploadIn) 
 	}
 
 	if !isMember {
-		return CreateVoiceUploadOut{}, chatErrors.ErrChatAccessDenied
+		return CreateVoiceUploadOut{}, domainChat.ErrAccessDenied
 	}
 
 	objectKey := in.ChatID.String() + "/" + uuid.NewString()
@@ -85,7 +83,7 @@ type SendVoiceIn struct {
 }
 
 type SendVoiceOut struct {
-	Message entity.Message
+	Message domainMessage.Message
 }
 
 func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, error) {
@@ -95,10 +93,10 @@ func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, e
 	}
 
 	if !isMember {
-		return SendVoiceOut{}, chatErrors.ErrChatAccessDenied
+		return SendVoiceOut{}, domainChat.ErrAccessDenied
 	}
 
-	voice := vo.SaveVoiceData{
+	voice := domainMessage.SaveVoiceData{
 		UserID:          in.SenderID,
 		ChatID:          in.ChatID,
 		ObjectKey:       in.ObjectKey,
@@ -106,7 +104,7 @@ func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, e
 		IdempotencyKey:  in.IdempotencyKey,
 	}
 
-	var saved entity.Message
+	var saved domainMessage.Message
 
 	if err = c.tx.WithTransaction(ctx, func(txCtx context.Context) error {
 		var created bool
@@ -124,10 +122,10 @@ func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, e
 			return fmt.Errorf("marshal voice outbox payload: %w", marshalErr)
 		}
 
-		return c.outbox.Save(txCtx, outboxEntity.Outbox{
+		return c.outbox.Save(txCtx, domainOutbox.Outbox{
 			OutboxID:   uuid.New(),
-			EntityName: outboxVO.MessageEntity,
-			Status:     outboxVO.StatusPending,
+			EntityName: domainOutbox.EntityMessage,
+			Status:     domainOutbox.StatusPending,
 			Payload:    payload,
 		})
 	}); err != nil {

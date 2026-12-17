@@ -13,7 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	user "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -43,17 +43,17 @@ func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
 }
 
 // Save mocks base method.
-func (m *MockRepository) Save(ctx context.Context, user entity.User) error {
+func (m *MockRepository) Save(ctx context.Context, arg1 user.User) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, user)
+	ret := m.ctrl.Call(m, "Save", ctx, arg1)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Save indicates an expected call of Save.
-func (mr *MockRepositoryMockRecorder) Save(ctx, user any) *gomock.Call {
+func (mr *MockRepositoryMockRecorder) Save(ctx, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, user)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, arg1)
 }
 
 // MockProvider is a mock of Provider interface.
@@ -81,10 +81,10 @@ func (m *MockProvider) EXPECT() *MockProviderMockRecorder {
 }
 
 // ByEmail mocks base method.
-func (m *MockProvider) ByEmail(ctx context.Context, email string) (entity.User, error) {
+func (m *MockProvider) ByEmail(ctx context.Context, email string) (user.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ByEmail", ctx, email)
-	ret0, _ := ret[0].(entity.User)
+	ret0, _ := ret[0].(user.User)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -120,10 +120,10 @@ func (m *MockReader) EXPECT() *MockReaderMockRecorder {
 }
 
 // All mocks base method.
-func (m *MockReader) All(ctx context.Context) ([]entity.User, error) {
+func (m *MockReader) All(ctx context.Context) ([]user.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "All", ctx)
-	ret0, _ := ret[0].([]entity.User)
+	ret0, _ := ret[0].([]user.User)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -135,10 +135,10 @@ func (mr *MockReaderMockRecorder) All(ctx any) *gomock.Call {
 }
 
 // ByID mocks base method.
-func (m *MockReader) ByID(ctx context.Context, userID uuid.UUID) (entity.User, error) {
+func (m *MockReader) ByID(ctx context.Context, userID uuid.UUID) (user.User, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "ByID", ctx, userID)
-	ret0, _ := ret[0].(entity.User)
+	ret0, _ := ret[0].(user.User)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -213,16 +213,16 @@ func (m *MockTokenCreator) EXPECT() *MockTokenCreatorMockRecorder {
 }
 
 // Do mocks base method.
-func (m *MockTokenCreator) Do(user entity.User) (string, error) {
+func (m *MockTokenCreator) Do(arg0 user.User) (string, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Do", user)
+	ret := m.ctrl.Call(m, "Do", arg0)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Do indicates an expected call of Do.
-func (mr *MockTokenCreatorMockRecorder) Do(user any) *gomock.Call {
+func (mr *MockTokenCreatorMockRecorder) Do(arg0 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Do", reflect.TypeOf((*MockTokenCreator)(nil).Do), user)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Do", reflect.TypeOf((*MockTokenCreator)(nil).Do), arg0)
 }

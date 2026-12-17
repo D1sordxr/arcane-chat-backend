@@ -11,9 +11,7 @@ import (
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/command"
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port/mocks"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
-	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 func TestLoginNormalizesEmailCase(t *testing.T) {
@@ -28,15 +26,15 @@ func TestLoginNormalizesEmailCase(t *testing.T) {
 		t.Fatalf("bcrypt: %v", err)
 	}
 
-	user := entity.User{
+	u := domainUser.User{
 		UserID:   uuid.New(),
-		Email:    vo.Email("alice@example.com"),
+		Email:    domainUser.Email("alice@example.com"),
 		Username: "alice",
 		Password: hash,
 	}
 
-	provider.EXPECT().ByEmail(gomock.Any(), "alice@example.com").Return(user, nil)
-	tokens.EXPECT().Do(user).Return("jwt-token", nil)
+	provider.EXPECT().ByEmail(gomock.Any(), "alice@example.com").Return(u, nil)
+	tokens.EXPECT().Do(u).Return("jwt-token", nil)
 
 	cmd := command.NewLogin(provider, tokens)
 	out, err := cmd.Handle(context.Background(), command.LoginIn{
@@ -46,7 +44,7 @@ func TestLoginNormalizesEmailCase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Login() err = %v", err)
 	}
-	if out.Token != "jwt-token" || out.UserID != user.UserID.String() {
+	if out.Token != "jwt-token" || out.UserID != u.UserID.String() {
 		t.Errorf("out = %+v", out)
 	}
 }
@@ -59,15 +57,15 @@ func TestLoginReturnsInvalidCredentialsForUnknownUserAndWrongPassword(t *testing
 		provider := mocks.NewMockProvider(ctrl)
 		tokens := mocks.NewMockTokenCreator(ctrl)
 
-		provider.EXPECT().ByEmail(gomock.Any(), "missing@example.com").Return(entity.User{}, userErrors.ErrUserDoesNotExist)
+		provider.EXPECT().ByEmail(gomock.Any(), "missing@example.com").Return(domainUser.User{}, domainUser.ErrDoesNotExist)
 
 		cmd := command.NewLogin(provider, tokens)
 		_, err := cmd.Handle(context.Background(), command.LoginIn{
 			Email:    "missing@example.com",
 			Password: "secret",
 		})
-		if !errors.Is(err, userErrors.ErrInvalidCredentials) {
-			t.Fatalf("err = %v, want %v", err, userErrors.ErrInvalidCredentials)
+		if !errors.Is(err, domainUser.ErrInvalidCredentials) {
+			t.Fatalf("err = %v, want %v", err, domainUser.ErrInvalidCredentials)
 		}
 	})
 
@@ -81,9 +79,9 @@ func TestLoginReturnsInvalidCredentialsForUnknownUserAndWrongPassword(t *testing
 			t.Fatalf("bcrypt: %v", err)
 		}
 
-		provider.EXPECT().ByEmail(gomock.Any(), "alice@example.com").Return(entity.User{
+		provider.EXPECT().ByEmail(gomock.Any(), "alice@example.com").Return(domainUser.User{
 			UserID:   uuid.New(),
-			Email:    vo.Email("alice@example.com"),
+			Email:    domainUser.Email("alice@example.com"),
 			Password: hash,
 		}, nil)
 
@@ -92,8 +90,8 @@ func TestLoginReturnsInvalidCredentialsForUnknownUserAndWrongPassword(t *testing
 			Email:    "alice@example.com",
 			Password: "wrong-password",
 		})
-		if !errors.Is(err, userErrors.ErrInvalidCredentials) {
-			t.Fatalf("err = %v, want %v", err, userErrors.ErrInvalidCredentials)
+		if !errors.Is(err, domainUser.ErrInvalidCredentials) {
+			t.Fatalf("err = %v, want %v", err, domainUser.ErrInvalidCredentials)
 		}
 	})
 }

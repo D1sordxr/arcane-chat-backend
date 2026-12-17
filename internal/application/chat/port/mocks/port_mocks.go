@@ -13,8 +13,8 @@ import (
 	context "context"
 	reflect "reflect"
 
-	entity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
-	entity0 "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	chat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	outbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -110,17 +110,17 @@ func (m *MockOutbox) EXPECT() *MockOutboxMockRecorder {
 }
 
 // Save mocks base method.
-func (m *MockOutbox) Save(ctx context.Context, outbox entity0.Outbox) error {
+func (m *MockOutbox) Save(ctx context.Context, arg1 outbox.Outbox) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, outbox)
+	ret := m.ctrl.Call(m, "Save", ctx, arg1)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Save indicates an expected call of Save.
-func (mr *MockOutboxMockRecorder) Save(ctx, outbox any) *gomock.Call {
+func (mr *MockOutboxMockRecorder) Save(ctx, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockOutbox)(nil).Save), ctx, outbox)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockOutbox)(nil).Save), ctx, arg1)
 }
 
 // MockValidator is a mock of Validator interface.
@@ -145,20 +145,6 @@ func NewMockValidator(ctrl *gomock.Controller) *MockValidator {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockValidator) EXPECT() *MockValidatorMockRecorder {
 	return m.recorder
-}
-
-// Exists mocks base method.
-func (m *MockValidator) Exists(ctx context.Context, chatID uuid.UUID) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Exists", ctx, chatID)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Exists indicates an expected call of Exists.
-func (mr *MockValidatorMockRecorder) Exists(ctx, chatID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Exists", reflect.TypeOf((*MockValidator)(nil).Exists), ctx, chatID)
 }
 
 // IsMember mocks base method.
@@ -201,10 +187,10 @@ func (m *MockPreviewReader) EXPECT() *MockPreviewReaderMockRecorder {
 }
 
 // BatchParticipants mocks base method.
-func (m *MockPreviewReader) BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]entity.Participant, error) {
+func (m *MockPreviewReader) BatchParticipants(ctx context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]chat.Participant, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "BatchParticipants", ctx, chatIDs)
-	ret0, _ := ret[0].(map[uuid.UUID][]entity.Participant)
+	ret0, _ := ret[0].(map[uuid.UUID][]chat.Participant)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -216,10 +202,10 @@ func (mr *MockPreviewReaderMockRecorder) BatchParticipants(ctx, chatIDs any) *go
 }
 
 // Previews mocks base method.
-func (m *MockPreviewReader) Previews(ctx context.Context, userID uuid.UUID) ([]entity.ChatPreview, error) {
+func (m *MockPreviewReader) Previews(ctx context.Context, userID uuid.UUID) ([]chat.Preview, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Previews", ctx, userID)
-	ret0, _ := ret[0].([]entity.ChatPreview)
+	ret0, _ := ret[0].([]chat.Preview)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

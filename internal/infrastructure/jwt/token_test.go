@@ -7,8 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/jwt"
 )
 
@@ -19,15 +18,15 @@ func TestTokenCreateAndParseRoundTrip(t *testing.T) {
 	creator := jwt.NewTokenCreator("test-secret")
 	parser := jwt.NewTokenParser(slog.New(slog.NewTextHandler(io.Discard, nil)), "test-secret")
 
-	token, err := creator.Do(entity.User{
+	token, err := creator.Do(domainUser.User{
 		UserID: userID,
-		Email:  vo.Email("alice@example.com"),
+		Email:  domainUser.Email("alice@example.com"),
 	})
 	if err != nil {
 		t.Fatalf("Do() err = %v", err)
 	}
 
-	gotID, gotEmail, err := parser.Do(vo.JWTToken(token))
+	gotID, gotEmail, err := parser.Do(domainUser.JWTToken(token))
 	if err != nil {
 		t.Fatalf("Parse err = %v", err)
 	}
@@ -45,15 +44,15 @@ func TestTokenParserRejectsWrongSecret(t *testing.T) {
 	creator := jwt.NewTokenCreator("secret-a")
 	parser := jwt.NewTokenParser(slog.New(slog.NewTextHandler(io.Discard, nil)), "secret-b")
 
-	token, err := creator.Do(entity.User{
+	token, err := creator.Do(domainUser.User{
 		UserID: uuid.New(),
-		Email:  vo.Email("bob@example.com"),
+		Email:  domainUser.Email("bob@example.com"),
 	})
 	if err != nil {
 		t.Fatalf("Do() err = %v", err)
 	}
 
-	if _, _, err = parser.Do(vo.JWTToken(token)); err == nil {
+	if _, _, err = parser.Do(domainUser.JWTToken(token)); err == nil {
 		t.Fatal("Parse err = nil, want signature error")
 	}
 }

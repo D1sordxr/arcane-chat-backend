@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
 
@@ -26,7 +26,7 @@ const (
 )
 
 type TokenParser interface {
-	Do(token vo.JWTToken) (vo.IDClaims, vo.EmailClaims, error)
+	Do(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error)
 }
 
 type UserChatsProvider interface {
@@ -117,7 +117,7 @@ func (h *UpgradeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	idClaim, _, err := h.parser.Do(vo.JWTToken(token))
+	idClaim, _, err := h.parser.Do(domainUser.JWTToken(token))
 	if err != nil {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return

@@ -10,8 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
 )
 
 type MessageStore struct {
@@ -22,7 +21,7 @@ func NewMessageStore(executor exec.Executor) *MessageStore {
 	return &MessageStore{executor: executor}
 }
 
-func (s *MessageStore) Save(ctx context.Context, message entity.Message) (entity.Message, bool, error) {
+func (s *MessageStore) Save(ctx context.Context, message domainMessage.Message) (domainMessage.Message, bool, error) {
 	const op = "postgres.MessageStore.Save"
 
 	const insertQuery = `
@@ -38,7 +37,7 @@ func (s *MessageStore) Save(ctx context.Context, message entity.Message) (entity
 	key := nullableUUID(message.IdempotencyKey)
 
 	saved := message
-	saved.Type = entity.TypeText
+	saved.Type = domainMessage.TypeText
 
 	conn := s.executor.GetExecutor(ctx)
 	err := conn.QueryRow(ctx, insertQuery,
@@ -52,23 +51,23 @@ func (s *MessageStore) Save(ctx context.Context, message entity.Message) (entity
 	}
 
 	if !errors.Is(err, pgx.ErrNoRows) || !key.Valid {
-		return entity.Message{}, false, fmt.Errorf("%s: %w", op, err)
+		return domainMessage.Message{}, false, fmt.Errorf("%s: %w", op, err)
 	}
 
 	existing, err := findMessageByIdempotencyKey(ctx, conn, message.UserID, key)
 	if err != nil {
-		return entity.Message{}, false, fmt.Errorf("%s: %w", op, err)
+		return domainMessage.Message{}, false, fmt.Errorf("%s: %w", op, err)
 	}
 
 	return existing, false, nil
 }
 
-func (s *MessageStore) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (entity.Message, bool, error) {
+func (s *MessageStore) SaveVoice(ctx context.Context, data domainMessage.SaveVoiceData) (domainMessage.Message, bool, error) {
 	const op = "postgres.MessageStore.SaveVoice"
 
 	tx, err := s.executor.GetTxExecutor(ctx)
 	if err != nil {
-		return entity.Message{}, false, fmt.Errorf("%s: %w", op, err)
+		return domainMessage.Message{}, false, fmt.Errorf("%s: %w", op, err)
 	}
 
 	const messageQuery = `
@@ -83,12 +82,12 @@ func (s *MessageStore) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (en
 
 	key := nullableUUID(data.IdempotencyKey)
 
-	saved := entity.Message{
+	saved := domainMessage.Message{
 		UserID:         data.UserID,
 		ChatID:         data.ChatID,
-		Type:           entity.TypeVoice,
+		Type:           domainMessage.TypeVoice,
 		IdempotencyKey: data.IdempotencyKey,
-		Voice: &entity.Voice{
+		Voice: &domainMessage.Voice{
 			ObjectKey:       data.ObjectKey,
 			DurationSeconds: data.DurationSeconds,
 			Waveform:        data.Waveform,
@@ -103,12 +102,12 @@ func (s *MessageStore) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (en
 		if errors.Is(err, pgx.ErrNoRows) && key.Valid {
 			existing, findErr := findMessageByIdempotencyKey(ctx, tx, data.UserID, key)
 			if findErr != nil {
-				return entity.Message{}, false, fmt.Errorf("%s: find existing: %w", op, findErr)
+				return domainMessage.Message{}, false, fmt.Errorf("%s: find existing: %w", op, findErr)
 			}
 			return existing, false, nil
 		}
 
-		return entity.Message{}, false, fmt.Errorf("%s: insert message: %w", op, err)
+		return domainMessage.Message{}, false, fmt.Errorf("%s: insert message: %w", op, err)
 	}
 
 	const voiceQuery = `
@@ -127,13 +126,13 @@ func (s *MessageStore) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (en
 		data.DurationSeconds,
 		data.Waveform,
 	); err != nil {
-		return entity.Message{}, false, fmt.Errorf("%s: insert voice message: %w", op, err)
+		return domainMessage.Message{}, false, fmt.Errorf("%s: insert voice message: %w", op, err)
 	}
 
 	return saved, true, nil
 }
 
-func (s *MessageStore) List(ctx context.Context, filter vo.ReadFilter) ([]entity.MessageForPreview, error) {
+func (s *MessageStore) List(ctx context.Context, filter domainMessage.ReadFilter) ([]domainMessage.Preview, error) {
 	const op = "postgres.MessageStore.List"
 
 	const query = `
@@ -159,10 +158,10 @@ func (s *MessageStore) List(ctx context.Context, filter vo.ReadFilter) ([]entity
 	}
 	defer rows.Close()
 
-	messages := make([]entity.MessageForPreview, 0, filter.Limit)
+	messages := make([]domainMessage.Preview, 0, filter.Limit)
 	for rows.Next() {
 		var (
-			message         entity.MessageForPreview
+			message         domainMessage.Preview
 			msgType         string
 			content         pgtype.Text
 			voiceObjectKey  pgtype.Text
@@ -183,12 +182,12 @@ func (s *MessageStore) List(ctx context.Context, filter vo.ReadFilter) ([]entity
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 
-		message.Type = entity.Type(msgType)
+		message.Type = domainMessage.Type(msgType)
 		if content.Valid {
 			message.Text = content.String
 		}
 		if voiceObjectKey.Valid {
-			message.Voice = &entity.Voice{
+			message.Voice = &domainMessage.Voice{
 				ObjectKey:       voiceObjectKey.String,
 				DurationSeconds: int(durationSeconds.Int32),
 				Waveform:        waveform,
@@ -214,7 +213,7 @@ func findMessageByIdempotencyKey(
 	conn queryRowExecutor,
 	userID uuid.UUID,
 	key pgtype.UUID,
-) (entity.Message, error) {
+) (domainMessage.Message, error) {
 	const query = `
 		SELECT
 			m.id,
@@ -232,7 +231,7 @@ func findMessageByIdempotencyKey(
 		WHERE m.user_id = $1 AND m.idempotency_key = $2`
 
 	var (
-		msg             entity.Message
+		msg             domainMessage.Message
 		msgType         string
 		content         pgtype.Text
 		voiceObjectKey  pgtype.Text
@@ -252,15 +251,15 @@ func findMessageByIdempotencyKey(
 		&durationSeconds,
 		&waveform,
 	); err != nil {
-		return entity.Message{}, err
+		return domainMessage.Message{}, err
 	}
 
-	msg.Type = entity.Type(msgType)
+	msg.Type = domainMessage.Type(msgType)
 	if content.Valid {
 		msg.Content = content.String
 	}
 	if voiceObjectKey.Valid {
-		msg.Voice = &entity.Voice{
+		msg.Voice = &domainMessage.Voice{
 			ObjectKey:       voiceObjectKey.String,
 			DurationSeconds: int(durationSeconds.Int32),
 			Waveform:        waveform,

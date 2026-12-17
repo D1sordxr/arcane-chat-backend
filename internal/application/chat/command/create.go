@@ -8,10 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/port"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 type Create struct {
@@ -41,12 +39,12 @@ type CreateIn struct {
 type CreateOut struct {
 	ChatID       uuid.UUID
 	Name         string
-	Participants []entity.Participant
+	Participants []domainChat.Participant
 }
 
 func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 	if in.Name == "" {
-		return CreateOut{}, chatErrors.ErrChatShortName
+		return CreateOut{}, domainChat.ErrShortName
 	}
 
 	members, err := c.members(in)
@@ -59,7 +57,7 @@ func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 	}
 
 	chatID := uuid.New()
-	var participants []entity.Participant
+	var participants []domainChat.Participant
 
 	if err = c.tx.WithTransaction(ctx, func(txCtx context.Context) error {
 		if createErr := c.repo.Create(txCtx, chatID, in.Name); createErr != nil {
@@ -71,7 +69,7 @@ func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 		}
 
 		for _, memberID := range members {
-			payload, marshalErr := json.Marshal(entity.MemberAddedEvent{
+			payload, marshalErr := json.Marshal(domainChat.MemberAddedEvent{
 				ChatID: chatID,
 				UserID: memberID,
 			})
@@ -79,10 +77,10 @@ func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 				return fmt.Errorf("marshal chat member added payload: %w", marshalErr)
 			}
 
-			if outboxErr := c.outbox.Save(txCtx, outboxEntity.Outbox{
+			if outboxErr := c.outbox.Save(txCtx, domainOutbox.Outbox{
 				OutboxID:   uuid.New(),
-				EntityName: outboxVO.ChatMemberAddedEntity,
-				Status:     outboxVO.StatusPending,
+				EntityName: domainOutbox.EntityChatMemberAdded,
+				Status:     domainOutbox.StatusPending,
 				Payload:    payload,
 			}); outboxErr != nil {
 				return outboxErr
@@ -112,7 +110,7 @@ func (c *Create) members(in CreateIn) ([]uuid.UUID, error) {
 	for _, raw := range in.MemberIDs {
 		memberID, err := uuid.Parse(raw)
 		if err != nil {
-			return nil, chatErrors.ErrChatInvalidMembersLen
+			return nil, domainChat.ErrInvalidMembersLen
 		}
 
 		if _, exists := unique[memberID]; exists {
@@ -124,7 +122,7 @@ func (c *Create) members(in CreateIn) ([]uuid.UUID, error) {
 	}
 
 	if len(members) < 2 {
-		return nil, chatErrors.ErrChatInvalidMembersLen
+		return nil, domainChat.ErrInvalidMembersLen
 	}
 
 	return members, nil

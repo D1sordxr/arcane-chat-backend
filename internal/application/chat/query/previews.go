@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/port"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
 )
 
 type Previews struct {
@@ -22,7 +22,7 @@ type PreviewsIn struct {
 }
 
 type PreviewsOut struct {
-	Chats []entity.ChatPreview
+	Chats []domainChat.Preview
 }
 
 func (q *Previews) Handle(ctx context.Context, in PreviewsIn) (PreviewsOut, error) {

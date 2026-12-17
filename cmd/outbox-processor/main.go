@@ -15,7 +15,7 @@ import (
 	pkgredis "github.com/D1sordxr/packages/redis"
 
 	outboxApp "github.com/D1sordxr/arcane-chat-backend/internal/application/outbox"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 	config "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/outboxprocessor"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
@@ -64,7 +64,7 @@ func run() error {
 		postgres.NewOutboxStore(dbExec),
 		txManager,
 		publisher,
-		[]vo.EntityName{vo.MessageEntity, vo.ChatMemberAddedEntity},
+		[]domainOutbox.EntityName{domainOutbox.EntityMessage, domainOutbox.EntityChatMemberAdded},
 		cfg.BatchSize,
 	)
 	relay := outboxApp.NewRelay(

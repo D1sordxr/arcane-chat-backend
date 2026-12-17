@@ -9,8 +9,8 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 )
 
@@ -33,24 +33,24 @@ func MapError(err error) error {
 		return status.Error(codes.Canceled, "request canceled")
 	case errors.Is(err, context.DeadlineExceeded):
 		return status.Error(codes.DeadlineExceeded, "request timeout")
-	case errors.Is(err, userErrors.ErrUserDoesNotExist):
+	case errors.Is(err, domainUser.ErrDoesNotExist):
 		return status.Error(codes.NotFound, "user not found")
-	case errors.Is(err, userErrors.ErrUserAlreadyExists):
+	case errors.Is(err, domainUser.ErrAlreadyExists):
 		return status.Error(codes.AlreadyExists, "user already exists")
-	case errors.Is(err, userErrors.ErrNotAllUsersExist):
+	case errors.Is(err, domainUser.ErrNotAllExist):
 		return status.Error(codes.NotFound, "some users do not exist")
-	case errors.Is(err, userErrors.ErrInvalidEmailFormat),
-		errors.Is(err, userErrors.ErrInvalidEmailLength):
+	case errors.Is(err, domainUser.ErrInvalidEmailFormat),
+		errors.Is(err, domainUser.ErrInvalidEmailLength):
 		return status.Error(codes.InvalidArgument, "invalid email")
-	case errors.Is(err, userErrors.ErrInvalidCredentials),
+	case errors.Is(err, domainUser.ErrInvalidCredentials),
 		errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
 		return status.Error(codes.Unauthenticated, "invalid credentials")
-	case errors.Is(err, chatErrors.ErrChatAccessDenied):
+	case errors.Is(err, domainChat.ErrAccessDenied):
 		return status.Error(codes.PermissionDenied, "chat access denied")
-	case errors.Is(err, chatErrors.ErrChatMemberExists):
+	case errors.Is(err, domainChat.ErrMemberExists):
 		return status.Error(codes.AlreadyExists, "user is already a chat member")
-	case errors.Is(err, chatErrors.ErrChatShortName),
-		errors.Is(err, chatErrors.ErrChatInvalidMembersLen):
+	case errors.Is(err, domainChat.ErrShortName),
+		errors.Is(err, domainChat.ErrInvalidMembersLen):
 		return status.Error(codes.InvalidArgument, err.Error())
 	default:
 		return status.Error(codes.Internal, "internal error")

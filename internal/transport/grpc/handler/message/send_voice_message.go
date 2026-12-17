@@ -8,7 +8,7 @@ import (
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/command"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
 	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler"
 )
@@ -50,7 +50,7 @@ func (h *HandlerImpl) SendVoiceMessage(
 	return &v1.SendVoiceMessageResponse{Message: toProtoMessage(out.Message)}, nil
 }
 
-func toProtoMessage(message entity.Message) *v1.Message {
+func toProtoMessage(message domainMessage.Message) *v1.Message {
 	protoMsg := &v1.Message{
 		MessageId: message.ID,
 		ChatId:    message.ChatID.String(),

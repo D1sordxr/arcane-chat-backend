@@ -14,9 +14,8 @@ import (
 	reflect "reflect"
 	time "time"
 
-	entity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
-	vo "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
-	entity0 "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	message "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
+	outbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -46,19 +45,19 @@ func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
 }
 
 // Save mocks base method.
-func (m *MockRepository) Save(ctx context.Context, message entity.Message) (entity.Message, bool, error) {
+func (m *MockRepository) Save(ctx context.Context, arg1 message.Message) (message.Message, bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, message)
-	ret0, _ := ret[0].(entity.Message)
+	ret := m.ctrl.Call(m, "Save", ctx, arg1)
+	ret0, _ := ret[0].(message.Message)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
 }
 
 // Save indicates an expected call of Save.
-func (mr *MockRepositoryMockRecorder) Save(ctx, message any) *gomock.Call {
+func (mr *MockRepositoryMockRecorder) Save(ctx, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, message)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockRepository)(nil).Save), ctx, arg1)
 }
 
 // MockVoiceRepository is a mock of VoiceRepository interface.
@@ -86,10 +85,10 @@ func (m *MockVoiceRepository) EXPECT() *MockVoiceRepositoryMockRecorder {
 }
 
 // SaveVoice mocks base method.
-func (m *MockVoiceRepository) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (entity.Message, bool, error) {
+func (m *MockVoiceRepository) SaveVoice(ctx context.Context, data message.SaveVoiceData) (message.Message, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveVoice", ctx, data)
-	ret0, _ := ret[0].(entity.Message)
+	ret0, _ := ret[0].(message.Message)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
 	return ret0, ret1, ret2
@@ -126,17 +125,17 @@ func (m *MockOutbox) EXPECT() *MockOutboxMockRecorder {
 }
 
 // Save mocks base method.
-func (m *MockOutbox) Save(ctx context.Context, outbox entity0.Outbox) error {
+func (m *MockOutbox) Save(ctx context.Context, arg1 outbox.Outbox) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Save", ctx, outbox)
+	ret := m.ctrl.Call(m, "Save", ctx, arg1)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Save indicates an expected call of Save.
-func (mr *MockOutboxMockRecorder) Save(ctx, outbox any) *gomock.Call {
+func (mr *MockOutboxMockRecorder) Save(ctx, arg1 any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockOutbox)(nil).Save), ctx, outbox)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockOutbox)(nil).Save), ctx, arg1)
 }
 
 // MockReader is a mock of Reader interface.
@@ -164,10 +163,10 @@ func (m *MockReader) EXPECT() *MockReaderMockRecorder {
 }
 
 // List mocks base method.
-func (m *MockReader) List(ctx context.Context, filter vo.ReadFilter) ([]entity.MessageForPreview, error) {
+func (m *MockReader) List(ctx context.Context, filter message.ReadFilter) ([]message.Preview, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "List", ctx, filter)
-	ret0, _ := ret[0].([]entity.MessageForPreview)
+	ret0, _ := ret[0].([]message.Preview)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

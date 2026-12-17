@@ -8,10 +8,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/port"
-	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 type Send struct {
@@ -38,7 +37,7 @@ type SendIn struct {
 }
 
 type SendOut struct {
-	Message entity.Message
+	Message domainMessage.Message
 }
 
 func (c *Send) Handle(ctx context.Context, in SendIn) (SendOut, error) {
@@ -48,17 +47,17 @@ func (c *Send) Handle(ctx context.Context, in SendIn) (SendOut, error) {
 	}
 
 	if !isMember {
-		return SendOut{}, chatErrors.ErrChatAccessDenied
+		return SendOut{}, domainChat.ErrAccessDenied
 	}
 
-	var saved entity.Message
+	var saved domainMessage.Message
 
 	if err = c.tx.WithTransaction(ctx, func(txCtx context.Context) error {
 		var created bool
-		saved, created, err = c.repo.Save(txCtx, entity.Message{
+		saved, created, err = c.repo.Save(txCtx, domainMessage.Message{
 			UserID:         in.SenderID,
 			ChatID:         in.ChatID,
-			Type:           entity.TypeText,
+			Type:           domainMessage.TypeText,
 			Content:        in.Content,
 			IdempotencyKey: in.IdempotencyKey,
 		})
@@ -75,10 +74,10 @@ func (c *Send) Handle(ctx context.Context, in SendIn) (SendOut, error) {
 			return fmt.Errorf("marshal outbox payload: %w", marshalErr)
 		}
 
-		return c.outbox.Save(txCtx, outboxEntity.Outbox{
+		return c.outbox.Save(txCtx, domainOutbox.Outbox{
 			OutboxID:   uuid.New(),
-			EntityName: outboxVO.MessageEntity,
-			Status:     outboxVO.StatusPending,
+			EntityName: domainOutbox.EntityMessage,
+			Status:     domainOutbox.StatusPending,
 			Payload:    payload,
 		})
 	}); err != nil {

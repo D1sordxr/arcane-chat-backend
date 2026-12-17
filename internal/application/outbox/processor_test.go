@@ -9,8 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/outbox"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 type fakeTxManager struct {
@@ -33,17 +32,17 @@ func (f *fakeTxManager) WithTransaction(ctx context.Context, fn func(ctx context
 }
 
 type fakeStore struct {
-	records     []entity.Outbox
+	records     []domainOutbox.Outbox
 	claimErr    error
 	markErr     error
-	claimedWith []vo.EntityName
+	claimedWith []domainOutbox.EntityName
 	claimLimit  int
 	markedIDs   []uuid.UUID
 	markCalls   int
 }
 
-func (f *fakeStore) ClaimPending(_ context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error) {
-	f.claimedWith = append([]vo.EntityName(nil), entityNames...)
+func (f *fakeStore) ClaimPending(_ context.Context, entityNames []domainOutbox.EntityName, limit int) ([]domainOutbox.Outbox, error) {
+	f.claimedWith = append([]domainOutbox.EntityName(nil), entityNames...)
 	f.claimLimit = limit
 	if f.claimErr != nil {
 		return nil, f.claimErr
@@ -58,11 +57,11 @@ func (f *fakeStore) MarkProcessed(_ context.Context, ids []uuid.UUID) error {
 }
 
 type fakePublisher struct {
-	publishFn func(ctx context.Context, records []entity.Outbox) ([]uuid.UUID, error)
+	publishFn func(ctx context.Context, records []domainOutbox.Outbox) ([]uuid.UUID, error)
 	calls     int
 }
 
-func (f *fakePublisher) PublishBatch(ctx context.Context, records []entity.Outbox) ([]uuid.UUID, error) {
+func (f *fakePublisher) PublishBatch(ctx context.Context, records []domainOutbox.Outbox) ([]uuid.UUID, error) {
 	f.calls++
 	return f.publishFn(ctx, records)
 }
@@ -73,13 +72,13 @@ func TestProcessorSkipsEmptyBatch(t *testing.T) {
 	tx := &fakeTxManager{}
 	store := &fakeStore{}
 	pub := &fakePublisher{
-		publishFn: func(context.Context, []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(context.Context, []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			t.Fatal("PublishBatch should not be called for empty batch")
 			return nil, nil
 		},
 	}
 
-	entities := []vo.EntityName{vo.MessageEntity, vo.ChatMemberAddedEntity}
+	entities := []domainOutbox.EntityName{domainOutbox.EntityMessage, domainOutbox.EntityChatMemberAdded}
 	p := outbox.NewProcessor(store, tx, pub, entities, 50)
 	got, err := p.ProcessBatch(context.Background())
 	if err != nil {
@@ -103,15 +102,15 @@ func TestProcessorPublishesAndMarksBatchProcessed(t *testing.T) {
 	t.Parallel()
 
 	id1, id2 := uuid.New(), uuid.New()
-	records := []entity.Outbox{
-		{OutboxID: id1, EntityName: vo.MessageEntity, Status: vo.StatusPending, Payload: []byte(`{"id":1}`)},
-		{OutboxID: id2, EntityName: vo.MessageEntity, Status: vo.StatusPending, Payload: []byte(`{"id":2}`)},
+	records := []domainOutbox.Outbox{
+		{OutboxID: id1, EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending, Payload: []byte(`{"id":1}`)},
+		{OutboxID: id2, EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending, Payload: []byte(`{"id":2}`)},
 	}
 
 	tx := &fakeTxManager{}
 	store := &fakeStore{records: records}
 	pub := &fakePublisher{
-		publishFn: func(_ context.Context, got []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(_ context.Context, got []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			if len(got) != 2 {
 				t.Fatalf("PublishBatch len = %d, want 2", len(got))
 			}
@@ -119,7 +118,7 @@ func TestProcessorPublishesAndMarksBatchProcessed(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
+	p := outbox.NewProcessor(store, tx, pub, []domainOutbox.EntityName{domainOutbox.EntityMessage}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if err != nil {
 		t.Fatalf("ProcessBatch() err = %v, want nil", err)
@@ -142,19 +141,19 @@ func TestProcessorRollsBackOnPublishFailure(t *testing.T) {
 	t.Parallel()
 
 	redisDown := errors.New("connection refused")
-	records := []entity.Outbox{
-		{OutboxID: uuid.New(), EntityName: vo.MessageEntity, Status: vo.StatusPending, Payload: []byte(`{}`)},
+	records := []domainOutbox.Outbox{
+		{OutboxID: uuid.New(), EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending, Payload: []byte(`{}`)},
 	}
 
 	tx := &fakeTxManager{}
 	store := &fakeStore{records: records}
 	pub := &fakePublisher{
-		publishFn: func(context.Context, []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(context.Context, []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			return nil, redisDown
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
+	p := outbox.NewProcessor(store, tx, pub, []domainOutbox.EntityName{domainOutbox.EntityMessage}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, redisDown) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, redisDown)
@@ -175,21 +174,21 @@ func TestProcessorCommitsPartialPublishAndReturnsError(t *testing.T) {
 
 	partialErr := errors.New("OOM command not allowed")
 	id1, id2, id3 := uuid.New(), uuid.New(), uuid.New()
-	records := []entity.Outbox{
-		{OutboxID: id1, EntityName: vo.MessageEntity, Status: vo.StatusPending},
-		{OutboxID: id2, EntityName: vo.MessageEntity, Status: vo.StatusPending},
-		{OutboxID: id3, EntityName: vo.MessageEntity, Status: vo.StatusPending},
+	records := []domainOutbox.Outbox{
+		{OutboxID: id1, EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending},
+		{OutboxID: id2, EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending},
+		{OutboxID: id3, EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending},
 	}
 
 	tx := &fakeTxManager{}
 	store := &fakeStore{records: records}
 	pub := &fakePublisher{
-		publishFn: func(context.Context, []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(context.Context, []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			return []uuid.UUID{id1, id3}, partialErr
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
+	p := outbox.NewProcessor(store, tx, pub, []domainOutbox.EntityName{domainOutbox.EntityMessage}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, partialErr) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, partialErr)
@@ -210,19 +209,19 @@ func TestProcessorRollsBackWhenMarkProcessedFails(t *testing.T) {
 
 	markErr := errors.New("deadlock detected")
 	id := uuid.New()
-	records := []entity.Outbox{
-		{OutboxID: id, EntityName: vo.MessageEntity, Status: vo.StatusPending},
+	records := []domainOutbox.Outbox{
+		{OutboxID: id, EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending},
 	}
 
 	tx := &fakeTxManager{}
 	store := &fakeStore{records: records, markErr: markErr}
 	pub := &fakePublisher{
-		publishFn: func(context.Context, []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(context.Context, []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			return []uuid.UUID{id}, nil
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
+	p := outbox.NewProcessor(store, tx, pub, []domainOutbox.EntityName{domainOutbox.EntityMessage}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, markErr) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, markErr)
@@ -242,13 +241,13 @@ func TestProcessorReturnsClaimError(t *testing.T) {
 	tx := &fakeTxManager{}
 	store := &fakeStore{claimErr: claimErr}
 	pub := &fakePublisher{
-		publishFn: func(context.Context, []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(context.Context, []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			t.Fatal("PublishBatch should not be called on claim error")
 			return nil, nil
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
+	p := outbox.NewProcessor(store, tx, pub, []domainOutbox.EntityName{domainOutbox.EntityMessage}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, claimErr) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, claimErr)
@@ -264,19 +263,19 @@ func TestProcessorReturnsClaimError(t *testing.T) {
 func TestProcessorRejectsZeroPublishedWithoutError(t *testing.T) {
 	t.Parallel()
 
-	records := []entity.Outbox{
-		{OutboxID: uuid.New(), EntityName: vo.MessageEntity, Status: vo.StatusPending},
+	records := []domainOutbox.Outbox{
+		{OutboxID: uuid.New(), EntityName: domainOutbox.EntityMessage, Status: domainOutbox.StatusPending},
 	}
 
 	tx := &fakeTxManager{}
 	store := &fakeStore{records: records}
 	pub := &fakePublisher{
-		publishFn: func(context.Context, []entity.Outbox) ([]uuid.UUID, error) {
+		publishFn: func(context.Context, []domainOutbox.Outbox) ([]uuid.UUID, error) {
 			return nil, nil
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
+	p := outbox.NewProcessor(store, tx, pub, []domainOutbox.EntityName{domainOutbox.EntityMessage}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if err == nil {
 		t.Fatal("ProcessBatch() err = nil, want error")

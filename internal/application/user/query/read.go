@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 type Read struct {
@@ -22,7 +22,7 @@ type ReadIn struct {
 }
 
 type ReadOut struct {
-	User entity.User
+	User domainUser.User
 }
 
 func (q *Read) Handle(ctx context.Context, in ReadIn) (ReadOut, error) {

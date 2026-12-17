@@ -10,9 +10,8 @@ import (
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/command"
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/port/mocks"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
-	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
 
 func TestAddMemberWritesOutboxEventInTransaction(t *testing.T) {
@@ -39,14 +38,14 @@ func TestAddMemberWritesOutboxEventInTransaction(t *testing.T) {
 	repo.EXPECT().AddMember(gomock.Any(), chatID, newUserID).Return(nil)
 	outbox.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, record outboxEntity.Outbox) error {
-			if record.EntityName != outboxVO.ChatMemberAddedEntity {
-				t.Errorf("entity name = %q, want %q", record.EntityName, outboxVO.ChatMemberAddedEntity)
+		DoAndReturn(func(_ context.Context, record domainOutbox.Outbox) error {
+			if record.EntityName != domainOutbox.EntityChatMemberAdded {
+				t.Errorf("entity name = %q, want %q", record.EntityName, domainOutbox.EntityChatMemberAdded)
 			}
-			if record.Status != outboxVO.StatusPending {
-				t.Errorf("status = %q, want %q", record.Status, outboxVO.StatusPending)
+			if record.Status != domainOutbox.StatusPending {
+				t.Errorf("status = %q, want %q", record.Status, domainOutbox.StatusPending)
 			}
-			var ev entity.MemberAddedEvent
+			var ev domainChat.MemberAddedEvent
 			if err := json.Unmarshal(record.Payload, &ev); err != nil {
 				t.Fatalf("unmarshal event: %v", err)
 			}
@@ -91,11 +90,11 @@ func TestCreateChatWritesMemberAddedOutboxForAllMembers(t *testing.T) {
 	outbox.EXPECT().
 		Save(gomock.Any(), gomock.Any()).
 		Times(2).
-		DoAndReturn(func(_ context.Context, record outboxEntity.Outbox) error {
-			if record.EntityName != outboxVO.ChatMemberAddedEntity {
-				t.Errorf("entity name = %q, want %q", record.EntityName, outboxVO.ChatMemberAddedEntity)
+		DoAndReturn(func(_ context.Context, record domainOutbox.Outbox) error {
+			if record.EntityName != domainOutbox.EntityChatMemberAdded {
+				t.Errorf("entity name = %q, want %q", record.EntityName, domainOutbox.EntityChatMemberAdded)
 			}
-			var ev entity.MemberAddedEvent
+			var ev domainChat.MemberAddedEvent
 			if err := json.Unmarshal(record.Payload, &ev); err != nil {
 				t.Fatalf("unmarshal event: %v", err)
 			}
@@ -105,8 +104,8 @@ func TestCreateChatWritesMemberAddedOutboxForAllMembers(t *testing.T) {
 
 	reader.EXPECT().
 		BatchParticipants(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]entity.Participant, error) {
-			return map[uuid.UUID][]entity.Participant{
+		DoAndReturn(func(_ context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]domainChat.Participant, error) {
+			return map[uuid.UUID][]domainChat.Participant{
 				chatIDs[0]: {
 					{UserID: ownerID, Username: "alice"},
 					{UserID: memberID, Username: "bob"},

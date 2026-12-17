@@ -8,8 +8,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 )
 
 type Register struct {
@@ -31,7 +30,7 @@ type RegisterOut struct {
 }
 
 func (c *Register) Handle(ctx context.Context, in RegisterIn) (RegisterOut, error) {
-	email, err := vo.NewEmail(in.Email)
+	email, err := user.NewEmail(in.Email)
 	if err != nil {
 		return RegisterOut{}, err
 	}
@@ -43,7 +42,7 @@ func (c *Register) Handle(ctx context.Context, in RegisterIn) (RegisterOut, erro
 
 	userID := uuid.New()
 
-	if err = c.repo.Save(ctx, entity.NewUser(userID, in.Username, email, hash)); err != nil {
+	if err = c.repo.Save(ctx, user.NewUser(userID, in.Username, email, hash)); err != nil {
 		return RegisterOut{}, err
 	}
 

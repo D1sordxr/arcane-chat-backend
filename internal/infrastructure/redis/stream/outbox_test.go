@@ -17,8 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
+	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
 )
 
@@ -202,9 +201,9 @@ func TestOutboxPublisherPublishesBatchWithPipelineAndMaxLen(t *testing.T) {
 	pub := stream.NewOutboxPublisher(client, "chat:events", 5000)
 
 	id1, id2 := uuid.New(), uuid.New()
-	records := []entity.Outbox{
-		{OutboxID: id1, EntityName: vo.MessageEntity, Payload: []byte(`{"id":1}`)},
-		{OutboxID: id2, EntityName: vo.MessageEntity, Payload: []byte(`{"id":2}`)},
+	records := []domainOutbox.Outbox{
+		{OutboxID: id1, EntityName: domainOutbox.EntityMessage, Payload: []byte(`{"id":1}`)},
+		{OutboxID: id2, EntityName: domainOutbox.EntityMessage, Payload: []byte(`{"id":2}`)},
 	}
 
 	got, err := pub.PublishBatch(context.Background(), records)
@@ -223,7 +222,7 @@ func TestOutboxPublisherPublishesBatchWithPipelineAndMaxLen(t *testing.T) {
 	wantFirst := []string{
 		"xadd", "chat:events", "maxlen", "~", "5000", "*",
 		stream.FieldID, id1.String(),
-		stream.FieldEntity, string(vo.MessageEntity),
+		stream.FieldEntity, string(domainOutbox.EntityMessage),
 		stream.FieldPayload, `{"id":1}`,
 	}
 	if !slices.Equal(cmds[0], wantFirst) {
@@ -233,7 +232,7 @@ func TestOutboxPublisherPublishesBatchWithPipelineAndMaxLen(t *testing.T) {
 	wantSecond := []string{
 		"xadd", "chat:events", "maxlen", "~", "5000", "*",
 		stream.FieldID, id2.String(),
-		stream.FieldEntity, string(vo.MessageEntity),
+		stream.FieldEntity, string(domainOutbox.EntityMessage),
 		stream.FieldPayload, `{"id":2}`,
 	}
 	if !slices.Equal(cmds[1], wantSecond) {
@@ -258,10 +257,10 @@ func TestOutboxPublisherPartialFailure(t *testing.T) {
 	pub := stream.NewOutboxPublisher(client, "chat:events", 0)
 
 	id1, id2, id3 := uuid.New(), uuid.New(), uuid.New()
-	records := []entity.Outbox{
-		{OutboxID: id1, EntityName: vo.MessageEntity, Payload: []byte(`{"id":1}`)},
-		{OutboxID: id2, EntityName: vo.MessageEntity, Payload: []byte(`{"id":2}`)},
-		{OutboxID: id3, EntityName: vo.MessageEntity, Payload: []byte(`{"id":3}`)},
+	records := []domainOutbox.Outbox{
+		{OutboxID: id1, EntityName: domainOutbox.EntityMessage, Payload: []byte(`{"id":1}`)},
+		{OutboxID: id2, EntityName: domainOutbox.EntityMessage, Payload: []byte(`{"id":2}`)},
+		{OutboxID: id3, EntityName: domainOutbox.EntityMessage, Payload: []byte(`{"id":3}`)},
 	}
 
 	got, err := pub.PublishBatch(context.Background(), records)
@@ -286,8 +285,8 @@ func TestOutboxPublisherConnectionError(t *testing.T) {
 	client := newTestClient(t, addr)
 	pub := stream.NewOutboxPublisher(client, "chat:events", 1000)
 
-	records := []entity.Outbox{
-		{OutboxID: uuid.New(), EntityName: vo.MessageEntity, Payload: []byte(`{"id":1}`)},
+	records := []domainOutbox.Outbox{
+		{OutboxID: uuid.New(), EntityName: domainOutbox.EntityMessage, Payload: []byte(`{"id":1}`)},
 	}
 
 	got, err := pub.PublishBatch(context.Background(), records)
