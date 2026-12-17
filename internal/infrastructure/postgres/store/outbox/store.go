@@ -19,12 +19,21 @@ func NewStore(executor exec.Executor) *Store {
 	return &Store{executor: executor}
 }
 
-func (s *Store) ClaimPending(ctx context.Context, entityName vo.EntityName, limit int) ([]entity.Outbox, error) {
+func (s *Store) ClaimPending(ctx context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error) {
 	const op = "store.outbox.ClaimPending"
+
+	if len(entityNames) == 0 {
+		return nil, nil
+	}
 
 	tx, err := s.executor.GetTxExecutor(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get transaction: %w", op, err)
+	}
+
+	names := make([]string, len(entityNames))
+	for i, name := range entityNames {
+		names[i] = string(name)
 	}
 
 	const query = `
@@ -34,12 +43,12 @@ func (s *Store) ClaimPending(ctx context.Context, entityName vo.EntityName, limi
 			status,
 			payload
 		FROM outbox
-		WHERE entity_name = $1 AND status = $2
+		WHERE entity_name = ANY($1) AND status = $2
 		ORDER BY created_at ASC
 		LIMIT $3
 		FOR UPDATE SKIP LOCKED`
 
-	rows, err := tx.Query(ctx, query, entityName, vo.StatusPending, limit)
+	rows, err := tx.Query(ctx, query, names, vo.StatusPending, limit)
 	if err != nil {
 		return nil, fmt.Errorf("%s: query outbox: %w", op, err)
 	}

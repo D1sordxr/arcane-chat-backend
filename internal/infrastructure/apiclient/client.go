@@ -75,13 +75,37 @@ func (c *Client) SendMessage(
 		return chathub.Message{}, fmt.Errorf("send message: empty response message")
 	}
 
-	return chathub.Message{
+	out := chathub.Message{
 		ID:        msg.GetMessageId(),
 		UserID:    msg.GetSenderId(),
 		ChatID:    msg.GetChatId(),
+		Type:      protoMessageTypeName(msg.GetType()),
 		Content:   msg.GetContent(),
+		IsEdited:  msg.GetIsEdited(),
 		Timestamp: msg.GetCreatedAt().AsTime(),
-	}, nil
+	}
+	if voice := msg.GetVoice(); voice != nil {
+		out.Voice = &chathub.Voice{
+			ObjectKey:       voice.GetObjectKey(),
+			DurationSeconds: int(voice.GetDurationSeconds()),
+			Waveform:        voice.GetWaveform(),
+		}
+	}
+
+	return out, nil
+}
+
+func protoMessageTypeName(t v1.MessageType) string {
+	switch t {
+	case v1.MessageType_MESSAGE_TYPE_VOICE:
+		return "voice"
+	case v1.MessageType_MESSAGE_TYPE_VIDEO:
+		return "video"
+	case v1.MessageType_MESSAGE_TYPE_FILE:
+		return "file"
+	default:
+		return "text"
+	}
 }
 
 func withAuth(ctx context.Context, token string) context.Context {

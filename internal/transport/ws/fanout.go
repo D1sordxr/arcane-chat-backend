@@ -11,19 +11,20 @@ import (
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
 
-type Broadcaster interface {
+type FanoutTarget interface {
 	Broadcast(chatID string, payload []byte)
+	SubscribeUser(userID, chatID string)
 }
 
 type FanoutHandler struct {
-	log         *slog.Logger
-	broadcaster Broadcaster
+	log    *slog.Logger
+	target FanoutTarget
 }
 
-func NewFanoutHandler(log *slog.Logger, broadcaster Broadcaster) *FanoutHandler {
+func NewFanoutHandler(log *slog.Logger, target FanoutTarget) *FanoutHandler {
 	return &FanoutHandler{
-		log:         log,
-		broadcaster: broadcaster,
+		log:    log,
+		target: target,
 	}
 }
 
@@ -43,7 +44,18 @@ func (f *FanoutHandler) HandleEvent(_ context.Context, event stream.Event) error
 			return fmt.Errorf("marshal broadcast frame: %w", err)
 		}
 
-		f.broadcaster.Broadcast(msg.ChatID, frame)
+		f.target.Broadcast(msg.ChatID, frame)
+		return nil
+	case string(outboxVO.ChatMemberAddedEntity):
+		var ev chathub.MemberAddedEvent
+		if err := json.Unmarshal(event.Payload, &ev); err != nil {
+			return fmt.Errorf("unmarshal chat member added payload: %w", err)
+		}
+		if ev.ChatID == "" || ev.UserID == "" {
+			return fmt.Errorf("chat member added payload missing chat_id or user_id")
+		}
+
+		f.target.SubscribeUser(ev.UserID, ev.ChatID)
 		return nil
 	default:
 		f.log.Debug("Ignoring unknown stream event entity",

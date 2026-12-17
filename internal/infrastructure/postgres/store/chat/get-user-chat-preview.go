@@ -30,26 +30,41 @@ func (s *GetUserChatPreviewStore) Previews(
 	const op = "chat.GetUserChatPreviewStore.Previews"
 
 	conn := s.q.GetExecutor(ctx)
-	query := `
-    SELECT 
-        c.id AS chat_id,
-        c.chat_name AS chat_name,
-        m.content AS last_message_content,
-        m.user_id AS last_message_sender_id,
-        m.created_at AS last_message_time,
-        -- TODO read field and count(read)
-        0 AS unread_count
-    FROM chats c
-    JOIN user_chats uc ON c.id = uc.chat_id
-    LEFT JOIN LATERAL (
-        SELECT content, user_id, created_at
-        FROM messages 
-        WHERE chat_id = c.id 
-        ORDER BY created_at DESC 
-        LIMIT 1
-    ) m ON true
-    WHERE uc.user_id = $1
-`
+	const query = `
+		SELECT
+			c.id AS chat_id,
+			c.chat_name AS chat_name,
+			m.id AS last_message_id,
+			m.message_type AS last_message_type,
+			m.content AS last_message_content,
+			m.user_id AS last_message_sender_id,
+			m.is_edited AS last_message_is_edited,
+			m.created_at AS last_message_time,
+			m.object_key AS last_voice_object_key,
+			m.duration_seconds AS last_voice_duration_seconds,
+			m.waveform AS last_voice_waveform,
+			0 AS unread_count
+		FROM chats c
+		JOIN user_chats uc ON c.id = uc.chat_id
+		LEFT JOIN LATERAL (
+			SELECT
+				msg.id,
+				msg.message_type,
+				msg.content,
+				msg.user_id,
+				msg.is_edited,
+				msg.created_at,
+				v.object_key,
+				v.duration_seconds,
+				v.waveform
+			FROM messages msg
+			LEFT JOIN voice_messages v ON v.message_id = msg.id
+			WHERE msg.chat_id = c.id
+			ORDER BY msg.id DESC
+			LIMIT 1
+		) m ON true
+		WHERE uc.user_id = $1`
+
 	rows, err := conn.Query(ctx, query, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
@@ -58,26 +73,41 @@ func (s *GetUserChatPreviewStore) Previews(
 
 	for rows.Next() {
 		var (
-			cp          entity.ChatPreview
-			msgText     pgtype.Text
-			msgSenderID pgtype.UUID
-			msgTime     pgtype.Timestamptz
+			cp              entity.ChatPreview
+			msgID           pgtype.Int8
+			msgType         pgtype.Text
+			msgText         pgtype.Text
+			msgSenderID     pgtype.UUID
+			msgIsEdited     pgtype.Bool
+			msgTime         pgtype.Timestamptz
+			voiceObjectKey  pgtype.Text
+			durationSeconds pgtype.Int4
+			waveform        []byte
 		)
 
 		if err = rows.Scan(
 			&cp.ChatID,
 			&cp.Name,
+			&msgID,
+			&msgType,
 			&msgText,
 			&msgSenderID,
+			&msgIsEdited,
 			&msgTime,
+			&voiceObjectKey,
+			&durationSeconds,
+			&waveform,
 			&cp.UnreadCount,
 		); err != nil {
 			return nil, err
 		}
 
-		if msgText.Valid {
-			cp.LastMessage = entity.MessagePreview{
-				Text: msgText.String,
+		if msgID.Valid {
+			last := entity.MessagePreview{
+				ID:       msgID.Int64,
+				Type:     msgType.String,
+				Text:     msgText.String,
+				IsEdited: msgIsEdited.Bool,
 				SenderID: func() uuid.UUID {
 					if msgSenderID.Valid {
 						return msgSenderID.Bytes
@@ -91,6 +121,14 @@ func (s *GetUserChatPreviewStore) Previews(
 					return time.Time{}
 				}(),
 			}
+			if voiceObjectKey.Valid {
+				last.Voice = &entity.VoicePreview{
+					ObjectKey:       voiceObjectKey.String,
+					DurationSeconds: int(durationSeconds.Int32),
+					Waveform:        waveform,
+				}
+			}
+			cp.LastMessage = last
 		}
 
 		previews = append(previews, cp)

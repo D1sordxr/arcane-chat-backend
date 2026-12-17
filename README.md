@@ -61,7 +61,7 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 | `ws-server` as a gRPC client of `api`, reading the stream for fan-out | done |
 | Removing Kafka (`topic-creator`, consumer and producer) | done |
 | `worker` (batched persistence from the stream) | removed: persistence lives in `api` |
-| Deduplication by `idempotency_key`: the contract requires the key, the server does not use it yet | to do |
+| Deduplication by `idempotency_key` (migration 4 + partial unique index) | done |
 | Outbox throughput: bigger batches, drain loop, pipelined `XADD`, batched `UPDATE` | done; `LISTEN/NOTIFY` wake-up and `processed` cleanup next |
 
 ## Services

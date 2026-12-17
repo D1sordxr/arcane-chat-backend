@@ -2,21 +2,32 @@ package command
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 
 	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/port"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
 	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
+	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 )
 
 type Create struct {
-	repo  port.Repository
-	users port.UserValidator
-	tx    port.TxManager
+	repo   port.Repository
+	users  port.UserValidator
+	outbox port.Outbox
+	tx     port.TxManager
 }
 
-func NewCreate(repo port.Repository, users port.UserValidator, tx port.TxManager) *Create {
-	return &Create{repo: repo, users: users, tx: tx}
+func NewCreate(
+	repo port.Repository,
+	users port.UserValidator,
+	outbox port.Outbox,
+	tx port.TxManager,
+) *Create {
+	return &Create{repo: repo, users: users, outbox: outbox, tx: tx}
 }
 
 type CreateIn struct {
@@ -51,7 +62,30 @@ func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 			return createErr
 		}
 
-		return c.repo.AddMembers(txCtx, chatID, members)
+		if addErr := c.repo.AddMembers(txCtx, chatID, members); addErr != nil {
+			return addErr
+		}
+
+		for _, memberID := range members {
+			payload, marshalErr := json.Marshal(entity.MemberAddedEvent{
+				ChatID: chatID,
+				UserID: memberID,
+			})
+			if marshalErr != nil {
+				return fmt.Errorf("marshal chat member added payload: %w", marshalErr)
+			}
+
+			if outboxErr := c.outbox.Save(txCtx, outboxEntity.Outbox{
+				OutboxID:   uuid.New(),
+				EntityName: outboxVO.ChatMemberAddedEntity,
+				Status:     outboxVO.StatusPending,
+				Payload:    payload,
+			}); outboxErr != nil {
+				return outboxErr
+			}
+		}
+
+		return nil
 	}); err != nil {
 		return CreateOut{}, err
 	}

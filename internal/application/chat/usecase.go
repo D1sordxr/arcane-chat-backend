@@ -24,11 +24,12 @@ func NewUseCase(
 	chats port.Validator,
 	users port.UserValidator,
 	reader port.PreviewReader,
+	outbox port.Outbox,
 	tx port.TxManager,
 ) *UseCaseImpl {
 	return &UseCaseImpl{
-		create:    command.NewCreate(repo, users, tx),
-		addMember: command.NewAddMember(repo, chats, users),
+		create:    command.NewCreate(repo, users, outbox, tx),
+		addMember: command.NewAddMember(repo, chats, users, outbox, tx),
 
 		previews: query.NewPreviews(reader),
 	}

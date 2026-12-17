@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -14,7 +15,7 @@ import (
 const defaultBatchSize = 100
 
 type Store interface {
-	ClaimPending(ctx context.Context, entityName vo.EntityName, limit int) ([]entity.Outbox, error)
+	ClaimPending(ctx context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error)
 	MarkProcessed(ctx context.Context, ids []uuid.UUID) error
 }
 
@@ -27,18 +28,18 @@ type Publisher interface {
 }
 
 type Processor struct {
-	store      Store
-	tx         TxManager
-	publisher  Publisher
-	entityName vo.EntityName
-	batchSize  int
+	store       Store
+	tx          TxManager
+	publisher   Publisher
+	entityNames []vo.EntityName
+	batchSize   int
 }
 
 func NewProcessor(
 	store Store,
 	tx TxManager,
 	publisher Publisher,
-	entityName vo.EntityName,
+	entityNames []vo.EntityName,
 	batchSize int,
 ) *Processor {
 	if batchSize <= 0 {
@@ -46,11 +47,11 @@ func NewProcessor(
 	}
 
 	return &Processor{
-		store:      store,
-		tx:         tx,
-		publisher:  publisher,
-		entityName: entityName,
-		batchSize:  batchSize,
+		store:       store,
+		tx:          tx,
+		publisher:   publisher,
+		entityNames: slices.Clone(entityNames),
+		batchSize:   batchSize,
 	}
 }
 
@@ -60,7 +61,7 @@ func (p *Processor) ProcessBatch(ctx context.Context) (int, error) {
 	var publishErr error
 
 	txErr := p.tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		records, err := p.store.ClaimPending(txCtx, p.entityName, p.batchSize)
+		records, err := p.store.ClaimPending(txCtx, p.entityNames, p.batchSize)
 		if err != nil {
 			return fmt.Errorf("claim pending outbox: %w", err)
 		}

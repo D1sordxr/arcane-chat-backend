@@ -8,4 +8,5 @@ type SaveVoiceData struct {
 	ObjectKey       string
 	DurationSeconds int
 	Waveform        []byte
+	IdempotencyKey  uuid.UUID
 }

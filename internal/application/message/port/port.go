@@ -14,11 +14,11 @@ import (
 //go:generate mockgen -source=port.go -destination=mocks/port_mocks.go -package=mocks
 
 type Repository interface {
-	Save(ctx context.Context, message entity.Message) (entity.Message, error)
+	Save(ctx context.Context, message entity.Message) (entity.Message, bool, error)
 }
 
 type VoiceRepository interface {
-	SaveVoice(ctx context.Context, data vo.SaveVoiceData) (entity.Message, error)
+	SaveVoice(ctx context.Context, data vo.SaveVoiceData) (entity.Message, bool, error)
 }
 
 type Outbox interface {

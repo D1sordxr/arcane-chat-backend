@@ -32,7 +32,7 @@ func NewUseCase(
 	return &UseCaseImpl{
 		send:        command.NewSend(repo, outbox, chats, tx),
 		voiceUpload: command.NewCreateVoiceUpload(uploads, chats),
-		sendVoice:   command.NewSendVoice(voiceRepo, chats, tx),
+		sendVoice:   command.NewSendVoice(voiceRepo, outbox, chats, tx),
 
 		list: query.NewList(reader, chats),
 	}

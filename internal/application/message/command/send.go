@@ -31,9 +31,10 @@ func NewSend(
 }
 
 type SendIn struct {
-	SenderID uuid.UUID
-	ChatID   uuid.UUID
-	Content  string
+	SenderID       uuid.UUID
+	ChatID         uuid.UUID
+	Content        string
+	IdempotencyKey uuid.UUID
 }
 
 type SendOut struct {
@@ -53,12 +54,20 @@ func (c *Send) Handle(ctx context.Context, in SendIn) (SendOut, error) {
 	var saved entity.Message
 
 	if err = c.tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		if saved, err = c.repo.Save(txCtx, entity.Message{
-			UserID:  in.SenderID,
-			ChatID:  in.ChatID,
-			Content: in.Content,
-		}); err != nil {
+		var created bool
+		saved, created, err = c.repo.Save(txCtx, entity.Message{
+			UserID:         in.SenderID,
+			ChatID:         in.ChatID,
+			Type:           entity.TypeText,
+			Content:        in.Content,
+			IdempotencyKey: in.IdempotencyKey,
+		})
+		if err != nil {
 			return err
+		}
+
+		if !created {
+			return nil
 		}
 
 		payload, marshalErr := json.Marshal(saved)

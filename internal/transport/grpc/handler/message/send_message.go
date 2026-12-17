@@ -28,10 +28,16 @@ func (h *HandlerImpl) SendMessage(
 		return nil, err
 	}
 
+	idempotencyKey, err := handler.ParseUUID(req.GetIdempotencyKey(), "idempotency_key")
+	if err != nil {
+		return nil, err
+	}
+
 	out, err := h.uc.Send(ctx, command.SendIn{
-		SenderID: callerID,
-		ChatID:   chatID,
-		Content:  req.GetContent(),
+		SenderID:       callerID,
+		ChatID:         chatID,
+		Content:        req.GetContent(),
+		IdempotencyKey: idempotencyKey,
 	})
 	if err != nil {
 		return nil, err

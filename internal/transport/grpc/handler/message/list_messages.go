@@ -42,14 +42,23 @@ func (h *HandlerImpl) ListMessages(
 
 	messages := make([]*v1.Message, 0, len(out.Messages))
 	for _, message := range out.Messages {
-		messages = append(messages, &v1.Message{
+		protoMsg := &v1.Message{
 			MessageId: message.ID,
 			ChatId:    req.GetChatId(),
 			SenderId:  message.SenderID.String(),
-			Type:      v1.MessageType_MESSAGE_TYPE_TEXT,
+			Type:      handler.ProtoMessageType(string(message.Type)),
 			Content:   message.Text,
+			IsEdited:  message.IsEdited,
 			CreatedAt: timestamppb.New(message.Timestamp),
-		})
+		}
+		if message.Voice != nil {
+			protoMsg.Voice = &v1.Voice{
+				ObjectKey:       message.Voice.ObjectKey,
+				DurationSeconds: handler.Int32(message.Voice.DurationSeconds),
+				Waveform:        message.Voice.Waveform,
+			}
+		}
+		messages = append(messages, protoMsg)
 	}
 
 	return &v1.ListMessagesResponse{

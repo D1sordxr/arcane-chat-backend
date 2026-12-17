@@ -14,6 +14,7 @@ import (
 	reflect "reflect"
 
 	entity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
+	entity0 "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
 	uuid "github.com/google/uuid"
 	gomock "go.uber.org/mock/gomock"
 )
@@ -82,6 +83,44 @@ func (m *MockRepository) Create(ctx context.Context, chatID uuid.UUID, name stri
 func (mr *MockRepositoryMockRecorder) Create(ctx, chatID, name any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockRepository)(nil).Create), ctx, chatID, name)
+}
+
+// MockOutbox is a mock of Outbox interface.
+type MockOutbox struct {
+	ctrl     *gomock.Controller
+	recorder *MockOutboxMockRecorder
+	isgomock struct{}
+}
+
+// MockOutboxMockRecorder is the mock recorder for MockOutbox.
+type MockOutboxMockRecorder struct {
+	mock *MockOutbox
+}
+
+// NewMockOutbox creates a new mock instance.
+func NewMockOutbox(ctrl *gomock.Controller) *MockOutbox {
+	mock := &MockOutbox{ctrl: ctrl}
+	mock.recorder = &MockOutboxMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockOutbox) EXPECT() *MockOutboxMockRecorder {
+	return m.recorder
+}
+
+// Save mocks base method.
+func (m *MockOutbox) Save(ctx context.Context, outbox entity0.Outbox) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Save", ctx, outbox)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Save indicates an expected call of Save.
+func (mr *MockOutboxMockRecorder) Save(ctx, outbox any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockOutbox)(nil).Save), ctx, outbox)
 }
 
 // MockValidator is a mock of Validator interface.

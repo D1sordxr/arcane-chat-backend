@@ -413,3 +413,57 @@ func TestWebSocketOperationErrorsAndUnauthenticatedClose(t *testing.T) {
 		t.Fatal("expected websocket to close after unauthenticated RPC")
 	}
 }
+
+func TestFanoutSubscribesOpenClientOnChatMemberAddedAndDeliversVoice(t *testing.T) {
+	t.Parallel()
+
+	env := startWSTestEnv(t, &stubMessageSender{})
+	newChatID := uuid.NewString()
+	fanout := ws.NewFanoutHandler(discardLogger(), env.hub)
+
+	memberPayload, _ := json.Marshal(chathub.MemberAddedEvent{
+		ChatID: newChatID,
+		UserID: env.userID.String(),
+	})
+	if err := fanout.HandleEvent(context.Background(), stream.Event{
+		StreamID: "2-0",
+		OutboxID: uuid.NewString(),
+		Entity:   string(outboxVO.ChatMemberAddedEntity),
+		Payload:  memberPayload,
+	}); err != nil {
+		t.Fatalf("HandleEvent(chat_member_added): %v", err)
+	}
+
+	voicePayload, _ := json.Marshal(chathub.Message{
+		ID:     505,
+		UserID: uuid.NewString(),
+		ChatID: newChatID,
+		Type:   "voice",
+		Voice: &chathub.Voice{
+			ObjectKey:       newChatID + "/voice-1",
+			DurationSeconds: 18,
+		},
+		Timestamp: env.now,
+	})
+	if err := fanout.HandleEvent(context.Background(), stream.Event{
+		StreamID: "2-1",
+		OutboxID: uuid.NewString(),
+		Entity:   string(outboxVO.MessageEntity),
+		Payload:  voicePayload,
+	}); err != nil {
+		t.Fatalf("HandleEvent(voice message): %v", err)
+	}
+
+	var bcast struct {
+		OperationType string          `json:"operation_type"`
+		Success       bool            `json:"success"`
+		Data          chathub.Message `json:"data"`
+	}
+	readJSONFrame(t, env.conn, &bcast)
+	if bcast.OperationType != chathub.OpBroadcast || !bcast.Success {
+		t.Fatalf("unexpected frame: %+v", bcast)
+	}
+	if bcast.Data.ID != 505 || bcast.Data.ChatID != newChatID || bcast.Data.Type != "voice" || bcast.Data.Voice == nil || bcast.Data.Voice.DurationSeconds != 18 {
+		t.Fatalf("unexpected voice message data: %+v", bcast.Data)
+	}
+}

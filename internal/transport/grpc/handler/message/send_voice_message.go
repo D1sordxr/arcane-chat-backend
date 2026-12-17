@@ -31,34 +31,42 @@ func (h *HandlerImpl) SendVoiceMessage(
 		return nil, err
 	}
 
+	idempotencyKey, err := handler.ParseUUID(req.GetIdempotencyKey(), "idempotency_key")
+	if err != nil {
+		return nil, err
+	}
+
 	out, err := h.uc.SendVoice(ctx, command.SendVoiceIn{
 		SenderID:        callerID,
 		ChatID:          chatID,
 		ObjectKey:       req.GetObjectKey(),
 		DurationSeconds: int(req.GetDurationSeconds()),
+		IdempotencyKey:  idempotencyKey,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	message := toProtoMessage(out.Message)
-	message.Type = v1.MessageType_MESSAGE_TYPE_VOICE
-	message.Voice = &v1.Voice{
-		ObjectKey:       out.Voice.ObjectKey,
-		DurationSeconds: handler.Int32(out.Voice.DurationSeconds),
-		Waveform:        out.Voice.Waveform,
-	}
-
-	return &v1.SendVoiceMessageResponse{Message: message}, nil
+	return &v1.SendVoiceMessageResponse{Message: toProtoMessage(out.Message)}, nil
 }
 
 func toProtoMessage(message entity.Message) *v1.Message {
-	return &v1.Message{
+	protoMsg := &v1.Message{
 		MessageId: message.ID,
 		ChatId:    message.ChatID.String(),
 		SenderId:  message.UserID.String(),
-		Type:      v1.MessageType_MESSAGE_TYPE_TEXT,
+		Type:      handler.ProtoMessageType(string(message.Type)),
 		Content:   message.Content,
+		IsEdited:  message.IsEdited,
 		CreatedAt: timestamppb.New(message.Timestamp),
 	}
+	if message.Voice != nil {
+		protoMsg.Voice = &v1.Voice{
+			ObjectKey:       message.Voice.ObjectKey,
+			DurationSeconds: handler.Int32(message.Voice.DurationSeconds),
+			Waveform:        message.Voice.Waveform,
+		}
+	}
+
+	return protoMsg
 }

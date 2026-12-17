@@ -1,8 +1,9 @@
 package entity
 
 import (
-	"github.com/google/uuid"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type (
@@ -14,11 +15,19 @@ type (
 		AvatarURL    string         `json:"avatar_url,omitempty"`
 		Participants []Participant  `json:"participants"`
 	}
+	VoicePreview struct {
+		ObjectKey       string `json:"object_key"`
+		DurationSeconds int    `json:"duration_seconds"`
+		Waveform        []byte `json:"waveform,omitempty"`
+	}
 	MessagePreview struct {
-		ID        int64     `json:"id"`
-		SenderID  uuid.UUID `json:"sender_id"`
-		Text      string    `json:"text"`
-		Timestamp time.Time `json:"timestamp"`
+		ID        int64         `json:"id"`
+		SenderID  uuid.UUID     `json:"sender_id"`
+		Type      string        `json:"type"`
+		Text      string        `json:"text"`
+		Voice     *VoicePreview `json:"voice,omitempty"`
+		IsEdited  bool          `json:"is_edited"`
+		Timestamp time.Time     `json:"timestamp"`
 	}
 	Participant struct {
 		UserID    uuid.UUID `json:"user_id"`

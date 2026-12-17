@@ -57,14 +57,23 @@ func toProtoChatPreview(preview entity.ChatPreview) *v1.ChatPreview {
 	}
 
 	if preview.LastMessage.SenderID != uuid.Nil {
-		chat.LastMessage = &v1.Message{
+		last := &v1.Message{
 			MessageId: preview.LastMessage.ID,
 			ChatId:    preview.ChatID.String(),
 			SenderId:  preview.LastMessage.SenderID.String(),
-			Type:      v1.MessageType_MESSAGE_TYPE_TEXT,
+			Type:      handler.ProtoMessageType(preview.LastMessage.Type),
 			Content:   preview.LastMessage.Text,
+			IsEdited:  preview.LastMessage.IsEdited,
 			CreatedAt: timestamppb.New(preview.LastMessage.Timestamp),
 		}
+		if preview.LastMessage.Voice != nil {
+			last.Voice = &v1.Voice{
+				ObjectKey:       preview.LastMessage.Voice.ObjectKey,
+				DurationSeconds: handler.Int32(preview.LastMessage.Voice.DurationSeconds),
+				Waveform:        preview.LastMessage.Voice.Waveform,
+			}
+		}
+		chat.LastMessage = last
 	}
 
 	return chat

@@ -77,18 +77,21 @@ func run() error {
 		jwtUser.NewTokenCreator(cfg.JWT.SecretKey),
 	))
 
+	outboxRepo := repos.NewOutboxRepo(dbExec)
+
 	chatUseCase := chatApp.NewUseCaseWithTracing(chatApp.NewUseCase(
 		chatStore.NewCreateWithMembersStore(dbExec),
 		chatStore.NewValidatorStore(dbExec),
 		userStore.NewValidatorStore(dbExec),
 		chatStore.NewGetUserChatPreviewStore(dbExec),
+		outboxRepo,
 		txManager,
 	))
 
 	messageUseCase := messageApp.NewUseCaseWithTracing(messageApp.NewUseCase(
 		repos.NewMessageRepo(dbExec),
 		messageStore.NewSaveVoiceStore(dbExec),
-		repos.NewOutboxRepo(dbExec),
+		outboxRepo,
 		messageStore.NewGetForChatWithFilter(dbExec),
 		upload.NewService(minioConn.Client, bucket.Voices.String()),
 		chatStore.NewValidatorStore(dbExec),

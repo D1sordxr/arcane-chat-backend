@@ -64,7 +64,7 @@ func run() error {
 		outboxStore.NewStore(dbExec),
 		txManager,
 		publisher,
-		vo.MessageEntity,
+		[]vo.EntityName{vo.MessageEntity, vo.ChatMemberAddedEntity},
 		cfg.BatchSize,
 	)
 	relay := outboxApp.NewRelay(

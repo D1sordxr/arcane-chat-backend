@@ -36,14 +36,14 @@ type fakeStore struct {
 	records     []entity.Outbox
 	claimErr    error
 	markErr     error
-	claimedWith vo.EntityName
+	claimedWith []vo.EntityName
 	claimLimit  int
 	markedIDs   []uuid.UUID
 	markCalls   int
 }
 
-func (f *fakeStore) ClaimPending(_ context.Context, entityName vo.EntityName, limit int) ([]entity.Outbox, error) {
-	f.claimedWith = entityName
+func (f *fakeStore) ClaimPending(_ context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error) {
+	f.claimedWith = append([]vo.EntityName(nil), entityNames...)
 	f.claimLimit = limit
 	if f.claimErr != nil {
 		return nil, f.claimErr
@@ -79,7 +79,8 @@ func TestProcessorSkipsEmptyBatch(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 50)
+	entities := []vo.EntityName{vo.MessageEntity, vo.ChatMemberAddedEntity}
+	p := outbox.NewProcessor(store, tx, pub, entities, 50)
 	got, err := p.ProcessBatch(context.Background())
 	if err != nil {
 		t.Fatalf("ProcessBatch() err = %v, want nil", err)
@@ -87,8 +88,8 @@ func TestProcessorSkipsEmptyBatch(t *testing.T) {
 	if got != 0 {
 		t.Errorf("ProcessBatch() = %d, want 0", got)
 	}
-	if store.claimedWith != vo.MessageEntity || store.claimLimit != 50 {
-		t.Errorf("ClaimPending called with (%q, %d), want (%q, 50)", store.claimedWith, store.claimLimit, vo.MessageEntity)
+	if !slices.Equal(store.claimedWith, entities) || store.claimLimit != 50 {
+		t.Errorf("ClaimPending called with (%v, %d), want (%v, 50)", store.claimedWith, store.claimLimit, entities)
 	}
 	if store.markCalls != 0 {
 		t.Errorf("MarkProcessed calls = %d, want 0", store.markCalls)
@@ -118,7 +119,7 @@ func TestProcessorPublishesAndMarksBatchProcessed(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 100)
+	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if err != nil {
 		t.Fatalf("ProcessBatch() err = %v, want nil", err)
@@ -153,7 +154,7 @@ func TestProcessorRollsBackOnPublishFailure(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 100)
+	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, redisDown) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, redisDown)
@@ -188,7 +189,7 @@ func TestProcessorCommitsPartialPublishAndReturnsError(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 100)
+	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, partialErr) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, partialErr)
@@ -221,7 +222,7 @@ func TestProcessorRollsBackWhenMarkProcessedFails(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 100)
+	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, markErr) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, markErr)
@@ -247,7 +248,7 @@ func TestProcessorReturnsClaimError(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 100)
+	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if !errors.Is(err, claimErr) {
 		t.Fatalf("ProcessBatch() err = %v, want %v", err, claimErr)
@@ -275,7 +276,7 @@ func TestProcessorRejectsZeroPublishedWithoutError(t *testing.T) {
 		},
 	}
 
-	p := outbox.NewProcessor(store, tx, pub, vo.MessageEntity, 100)
+	p := outbox.NewProcessor(store, tx, pub, []vo.EntityName{vo.MessageEntity}, 100)
 	got, err := p.ProcessBatch(context.Background())
 	if err == nil {
 		t.Fatal("ProcessBatch() err = nil, want error")

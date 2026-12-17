@@ -46,12 +46,13 @@ func (m *MockRepository) EXPECT() *MockRepositoryMockRecorder {
 }
 
 // Save mocks base method.
-func (m *MockRepository) Save(ctx context.Context, message entity.Message) (entity.Message, error) {
+func (m *MockRepository) Save(ctx context.Context, message entity.Message) (entity.Message, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Save", ctx, message)
 	ret0, _ := ret[0].(entity.Message)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
 }
 
 // Save indicates an expected call of Save.
@@ -85,12 +86,13 @@ func (m *MockVoiceRepository) EXPECT() *MockVoiceRepositoryMockRecorder {
 }
 
 // SaveVoice mocks base method.
-func (m *MockVoiceRepository) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (entity.Message, error) {
+func (m *MockVoiceRepository) SaveVoice(ctx context.Context, data vo.SaveVoiceData) (entity.Message, bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SaveVoice", ctx, data)
 	ret0, _ := ret[0].(entity.Message)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
 }
 
 // SaveVoice indicates an expected call of SaveVoice.

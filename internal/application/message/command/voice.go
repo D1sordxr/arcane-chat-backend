@@ -1,9 +1,10 @@
 package command
 
 import (
-	"time"
-
 	"context"
+	"encoding/json"
+	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -11,6 +12,8 @@ import (
 	chatErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/errors"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/entity"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/message/vo"
+	outboxEntity "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
+	outboxVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 )
 
 type CreateVoiceUpload struct {
@@ -58,13 +61,19 @@ func (c *CreateVoiceUpload) Handle(ctx context.Context, in CreateVoiceUploadIn) 
 }
 
 type SendVoice struct {
-	repo  port.VoiceRepository
-	chats port.ChatValidator
-	tx    port.TxManager
+	repo   port.VoiceRepository
+	outbox port.Outbox
+	chats  port.ChatValidator
+	tx     port.TxManager
 }
 
-func NewSendVoice(repo port.VoiceRepository, chats port.ChatValidator, tx port.TxManager) *SendVoice {
-	return &SendVoice{repo: repo, chats: chats, tx: tx}
+func NewSendVoice(
+	repo port.VoiceRepository,
+	outbox port.Outbox,
+	chats port.ChatValidator,
+	tx port.TxManager,
+) *SendVoice {
+	return &SendVoice{repo: repo, outbox: outbox, chats: chats, tx: tx}
 }
 
 type SendVoiceIn struct {
@@ -72,11 +81,11 @@ type SendVoiceIn struct {
 	ChatID          uuid.UUID
 	ObjectKey       string
 	DurationSeconds int
+	IdempotencyKey  uuid.UUID
 }
 
 type SendVoiceOut struct {
 	Message entity.Message
-	Voice   vo.SaveVoiceData
 }
 
 func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, error) {
@@ -94,17 +103,36 @@ func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, e
 		ChatID:          in.ChatID,
 		ObjectKey:       in.ObjectKey,
 		DurationSeconds: in.DurationSeconds,
+		IdempotencyKey:  in.IdempotencyKey,
 	}
 
 	var saved entity.Message
 
 	if err = c.tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		saved, err = c.repo.SaveVoice(txCtx, voice)
+		var created bool
+		saved, created, err = c.repo.SaveVoice(txCtx, voice)
+		if err != nil {
+			return err
+		}
 
-		return err
+		if !created {
+			return nil
+		}
+
+		payload, marshalErr := json.Marshal(saved)
+		if marshalErr != nil {
+			return fmt.Errorf("marshal voice outbox payload: %w", marshalErr)
+		}
+
+		return c.outbox.Save(txCtx, outboxEntity.Outbox{
+			OutboxID:   uuid.New(),
+			EntityName: outboxVO.MessageEntity,
+			Status:     outboxVO.StatusPending,
+			Payload:    payload,
+		})
 	}); err != nil {
 		return SendVoiceOut{}, err
 	}
 
-	return SendVoiceOut{Message: saved, Voice: voice}, nil
+	return SendVoiceOut{Message: saved}, nil
 }

@@ -25,12 +25,26 @@ type SendMessageBody struct {
 	IdempotencyKey string `json:"idempotency_key,omitempty"`
 }
 
+type Voice struct {
+	ObjectKey       string `json:"object_key"`
+	DurationSeconds int    `json:"duration_seconds"`
+	Waveform        []byte `json:"waveform,omitempty"`
+}
+
 type Message struct {
 	ID        int64     `json:"id"`
 	UserID    string    `json:"user_id"`
 	ChatID    string    `json:"chat_id"`
-	Content   string    `json:"content"`
+	Type      string    `json:"type,omitempty"`
+	Content   string    `json:"content,omitempty"`
+	Voice     *Voice    `json:"voice,omitempty"`
+	IsEdited  bool      `json:"is_edited,omitempty"`
 	Timestamp time.Time `json:"timestamp"`
+}
+
+type MemberAddedEvent struct {
+	ChatID string `json:"chat_id"`
+	UserID string `json:"user_id"`
 }
 
 type Response struct {
