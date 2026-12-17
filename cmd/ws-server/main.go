@@ -16,7 +16,7 @@ import (
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/apiclient"
 	wsServer "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/wsserver"
-	jwtUser "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/jwt/user"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/jwt"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 	wsTransport "github.com/D1sordxr/arcane-chat-backend/internal/transport/ws"
@@ -67,7 +67,7 @@ func run() error {
 	opHandler := wsTransport.NewOperationHandler(log, apiClient)
 	upgradeHandler := wsTransport.NewUpgradeHandler(
 		log,
-		jwtUser.NewTokenParser(log, cfg.JWT.SecretKey),
+		jwt.NewTokenParser(log, cfg.JWT.SecretKey),
 		apiClient,
 		hub,
 		opHandler,

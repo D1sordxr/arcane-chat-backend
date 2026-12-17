@@ -3,36 +3,38 @@ package minio
 import (
 	"context"
 	"fmt"
-	"github.com/minio/minio-go/v7"
-	"github.com/minio/minio-go/v7/pkg/credentials"
 	"time"
+
+	miniolib "github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 
 	cfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/minio"
 )
 
+const healthCheckInterval = 30 * time.Second
+
 type Connection struct {
-	*minio.Client
+	*miniolib.Client
 }
 
-func NewConnection(cfg cfg.Config) *Connection {
-	client, err := minio.New(cfg.Endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(cfg.AccessKey, cfg.SecretKey, ""),
-		Secure: cfg.UseSSL,
+func NewConnection(config cfg.Config) (*Connection, error) {
+	client, err := miniolib.New(config.Endpoint, &miniolib.Options{
+		Creds:  credentials.NewStaticV4(config.AccessKey, config.SecretKey, ""),
+		Secure: config.UseSSL,
 	})
 	if err != nil {
-		panic(err)
+		return nil, fmt.Errorf("create minio client: %w", err)
 	}
 
-	return &Connection{client}
+	return &Connection{Client: client}, nil
 }
 
 func (c *Connection) Start(ctx context.Context) error {
-	_, err := c.ListBuckets(ctx)
-	if err != nil {
+	if _, err := c.ListBuckets(ctx); err != nil {
 		return fmt.Errorf("MinIO health check failed: %w", err)
 	}
 
-	ticker := time.NewTicker(30 * time.Second)
+	ticker := time.NewTicker(healthCheckInterval)
 	defer ticker.Stop()
 
 	for {
@@ -40,7 +42,7 @@ func (c *Connection) Start(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
-			if _, err = c.ListBuckets(ctx); err != nil {
+			if _, err := c.ListBuckets(ctx); err != nil {
 				return fmt.Errorf("MinIO health check failed: %w", err)
 			}
 		}

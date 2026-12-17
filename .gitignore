@@ -11,7 +11,7 @@ coverage.*
 
 .idea/
 CLAUDE.md
-minio/
+/minio/
 bin/
 
 go.work

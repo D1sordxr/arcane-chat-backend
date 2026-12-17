@@ -21,14 +21,9 @@ import (
 	messageApp "github.com/D1sordxr/arcane-chat-backend/internal/application/message"
 	userApp "github.com/D1sordxr/arcane-chat-backend/internal/application/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/api"
-	jwtUser "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/jwt/user"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/jwt"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/minio"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/minio/services/bucket"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/minio/services/upload"
-	repos "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/repositories"
-	chatStore "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/chat"
-	messageStore "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/message"
-	userStore "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/user"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/gateway"
 	grpcTransport "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc"
 	chatHandler "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler/chat"
@@ -65,36 +60,45 @@ func run() error {
 		return err
 	}
 
+	minioConn, err := minio.NewConnection(cfg.MinIO)
+	if err != nil {
+		pool.Close()
+		log.Error("Failed to create minio client", "error", err.Error())
+		return err
+	}
+
 	dbExec := exec.NewExecutor(pool)
 	txManager := tx.NewManager(dbExec)
-	minioConn := minio.NewConnection(cfg.MinIO)
+
+	userStore := postgres.NewUserStore(dbExec)
+	chatStore := postgres.NewChatStore(dbExec)
+	messageStore := postgres.NewMessageStore(dbExec)
+	outboxStore := postgres.NewOutboxStore(dbExec)
 
 	userUseCase := userApp.NewUseCaseWithTracing(userApp.NewUseCase(
-		repos.NewUserRepo(dbExec),
-		userStore.NewProviderStore(dbExec),
-		userStore.NewGetStore(dbExec),
-		userStore.NewGetChatIDsStore(dbExec),
-		jwtUser.NewTokenCreator(cfg.JWT.SecretKey),
+		userStore,
+		userStore,
+		userStore,
+		userStore,
+		jwt.NewTokenCreator(cfg.JWT.SecretKey),
 	))
 
-	outboxRepo := repos.NewOutboxRepo(dbExec)
-
 	chatUseCase := chatApp.NewUseCaseWithTracing(chatApp.NewUseCase(
-		chatStore.NewCreateWithMembersStore(dbExec),
-		chatStore.NewValidatorStore(dbExec),
-		userStore.NewValidatorStore(dbExec),
-		chatStore.NewGetUserChatPreviewStore(dbExec),
-		outboxRepo,
+		chatStore,
+		chatStore,
+		userStore,
+		chatStore,
+		outboxStore,
 		txManager,
 	))
 
 	messageUseCase := messageApp.NewUseCaseWithTracing(messageApp.NewUseCase(
-		repos.NewMessageRepo(dbExec),
-		messageStore.NewSaveVoiceStore(dbExec),
-		outboxRepo,
-		messageStore.NewGetForChatWithFilter(dbExec),
-		upload.NewService(minioConn.Client, bucket.Voices.String()),
-		chatStore.NewValidatorStore(dbExec),
+		messageStore,
+		messageStore,
+		outboxStore,
+		messageStore,
+		minio.NewUploadService(minioConn.Client, minio.BucketVoices),
+		chatStore,
 		txManager,
 	))
 
@@ -105,7 +109,7 @@ func run() error {
 	grpcLogger := interceptor.NewLogger(log)
 	grpcErrors := interceptor.NewError(log)
 	auth := interceptor.NewAuth(
-		jwtUser.NewTokenParser(log, cfg.JWT.SecretKey),
+		jwt.NewTokenParser(log, cfg.JWT.SecretKey),
 		interceptor.PublicMethods...,
 	)
 

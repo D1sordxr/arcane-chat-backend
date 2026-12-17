@@ -1,4 +1,4 @@
-package outbox
+package postgres
 
 import (
 	"context"
@@ -11,16 +11,41 @@ import (
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 )
 
-type Store struct {
+type OutboxStore struct {
 	executor exec.Executor
 }
 
-func NewStore(executor exec.Executor) *Store {
-	return &Store{executor: executor}
+func NewOutboxStore(executor exec.Executor) *OutboxStore {
+	return &OutboxStore{executor: executor}
 }
 
-func (s *Store) ClaimPending(ctx context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error) {
-	const op = "store.outbox.ClaimPending"
+func (s *OutboxStore) Save(ctx context.Context, outbox entity.Outbox) error {
+	const op = "postgres.OutboxStore.Save"
+
+	const query = `
+		INSERT INTO outbox (
+			id,
+			entity_name,
+			status,
+			payload
+		) VALUES ($1, $2, $3, $4)`
+
+	if _, err := s.executor.GetExecutor(ctx).Exec(
+		ctx,
+		query,
+		outbox.OutboxID,
+		outbox.EntityName,
+		outbox.Status,
+		outbox.Payload,
+	); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	return nil
+}
+
+func (s *OutboxStore) ClaimPending(ctx context.Context, entityNames []vo.EntityName, limit int) ([]entity.Outbox, error) {
+	const op = "postgres.OutboxStore.ClaimPending"
 
 	if len(entityNames) == 0 {
 		return nil, nil
@@ -75,8 +100,8 @@ func (s *Store) ClaimPending(ctx context.Context, entityNames []vo.EntityName, l
 	return outboxes, nil
 }
 
-func (s *Store) MarkProcessed(ctx context.Context, ids []uuid.UUID) error {
-	const op = "store.outbox.MarkProcessed"
+func (s *OutboxStore) MarkProcessed(ctx context.Context, ids []uuid.UUID) error {
+	const op = "postgres.OutboxStore.MarkProcessed"
 
 	if len(ids) == 0 {
 		return nil

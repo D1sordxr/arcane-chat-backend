@@ -17,7 +17,7 @@ import (
 	outboxApp "github.com/D1sordxr/arcane-chat-backend/internal/application/outbox"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 	config "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/outboxprocessor"
-	outboxStore "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/outbox"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
 )
 
@@ -61,7 +61,7 @@ func run() error {
 
 	publisher := stream.NewOutboxPublisher(redisClient, cfg.Stream.Name, cfg.Stream.MaxLen)
 	processor := outboxApp.NewProcessor(
-		outboxStore.NewStore(dbExec),
+		postgres.NewOutboxStore(dbExec),
 		txManager,
 		publisher,
 		[]vo.EntityName{vo.MessageEntity, vo.ChatMemberAddedEntity},
