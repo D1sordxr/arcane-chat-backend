@@ -3,6 +3,7 @@ package ws
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -36,7 +37,7 @@ func (f *FanoutHandler) HandleEvent(_ context.Context, event stream.Event) error
 			return fmt.Errorf("unmarshal message payload: %w", err)
 		}
 		if msg.ChatID == "" {
-			return fmt.Errorf("message payload missing chat_id")
+			return errors.New("message payload missing chat_id")
 		}
 
 		frame, err := json.Marshal(chathub.SuccessResponse(0, chathub.OpBroadcast, msg))
@@ -52,7 +53,7 @@ func (f *FanoutHandler) HandleEvent(_ context.Context, event stream.Event) error
 			return fmt.Errorf("unmarshal chat member added payload: %w", err)
 		}
 		if ev.ChatID == "" || ev.UserID == "" {
-			return fmt.Errorf("chat member added payload missing chat_id or user_id")
+			return errors.New("chat member added payload missing chat_id or user_id")
 		}
 
 		f.target.SubscribeUser(ev.UserID, ev.ChatID)

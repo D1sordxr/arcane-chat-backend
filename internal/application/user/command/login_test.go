@@ -53,6 +53,7 @@ func TestLoginReturnsInvalidCredentialsForUnknownUserAndWrongPassword(t *testing
 	t.Parallel()
 
 	t.Run("unknown_user", func(t *testing.T) {
+		t.Parallel()
 		ctrl := gomock.NewController(t)
 		provider := mocks.NewMockProvider(ctrl)
 		tokens := mocks.NewMockTokenCreator(ctrl)
@@ -70,6 +71,7 @@ func TestLoginReturnsInvalidCredentialsForUnknownUserAndWrongPassword(t *testing
 	})
 
 	t.Run("wrong_password", func(t *testing.T) {
+		t.Parallel()
 		ctrl := gomock.NewController(t)
 		provider := mocks.NewMockProvider(ctrl)
 		tokens := mocks.NewMockTokenCreator(ctrl)

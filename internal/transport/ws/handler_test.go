@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -55,7 +54,18 @@ func (s *stubMessageSender) SendMessage(
 }
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
+}
+
+func mustMarshal(t *testing.T, v any) []byte {
+	t.Helper()
+
+	data, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+
+	return data
 }
 
 func TestHealthzReturnsOK(t *testing.T) {
@@ -65,7 +75,7 @@ func TestHealthzReturnsOK(t *testing.T) {
 	mux := ws.NewMux(handler)
 
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	mux.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
@@ -107,7 +117,9 @@ func TestUpgradeRejectsBadOriginAndUnauthorized(t *testing.T) {
 	mux := ws.NewMux(handler)
 
 	t.Run("disallowed_origin", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/ws", nil)
+		t.Parallel()
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ws", nil)
 		req.Header.Set("Origin", "https://evil.example")
 		req.AddCookie(&http.Cookie{Name: "jwt", Value: "valid-token"})
 
@@ -120,7 +132,9 @@ func TestUpgradeRejectsBadOriginAndUnauthorized(t *testing.T) {
 	})
 
 	t.Run("missing_cookie", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/ws", nil)
+		t.Parallel()
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ws", nil)
 		req.Header.Set("Origin", "http://localhost:3000")
 
 		rec := httptest.NewRecorder()
@@ -132,7 +146,9 @@ func TestUpgradeRejectsBadOriginAndUnauthorized(t *testing.T) {
 	})
 
 	t.Run("invalid_jwt", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/ws", nil)
+		t.Parallel()
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ws", nil)
 		req.Header.Set("Origin", "http://localhost:3000")
 		req.AddCookie(&http.Cookie{Name: "jwt", Value: "expired-token"})
 
@@ -174,6 +190,8 @@ func TestUpgradeMapsGRPCListChatsErrors(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			chats := &stubChatsProvider{
 				fn: func(context.Context, string, uuid.UUID) ([]string, error) {
 					return nil, tc.grpcErr
@@ -188,7 +206,7 @@ func TestUpgradeMapsGRPCListChatsErrors(t *testing.T) {
 				ws.Options{AllowedOrigins: []string{"http://localhost:3000"}},
 			)
 
-			req := httptest.NewRequest(http.MethodGet, "/ws", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/ws", nil)
 			req.Header.Set("Origin", "http://localhost:3000")
 			req.AddCookie(&http.Cookie{Name: "jwt", Value: "tok"})
 
@@ -353,7 +371,7 @@ func TestWebSocketEndToEndSendAndFanout(t *testing.T) {
 	}
 
 	fanout := ws.NewFanoutHandler(discardLogger(), env.hub)
-	eventPayload, _ := json.Marshal(chathub.Message{
+	eventPayload := mustMarshal(t, chathub.Message{
 		ID:        101,
 		UserID:    env.userID.String(),
 		ChatID:    env.chatID,
@@ -421,7 +439,7 @@ func TestFanoutSubscribesOpenClientOnChatMemberAddedAndDeliversVoice(t *testing.
 	newChatID := uuid.NewString()
 	fanout := ws.NewFanoutHandler(discardLogger(), env.hub)
 
-	memberPayload, _ := json.Marshal(chathub.MemberAddedEvent{
+	memberPayload := mustMarshal(t, chathub.MemberAddedEvent{
 		ChatID: newChatID,
 		UserID: env.userID.String(),
 	})
@@ -434,7 +452,7 @@ func TestFanoutSubscribesOpenClientOnChatMemberAddedAndDeliversVoice(t *testing.
 		t.Fatalf("HandleEvent(chat_member_added): %v", err)
 	}
 
-	voicePayload, _ := json.Marshal(chathub.Message{
+	voicePayload := mustMarshal(t, chathub.Message{
 		ID:     505,
 		UserID: uuid.NewString(),
 		ChatID: newChatID,

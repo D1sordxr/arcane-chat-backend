@@ -39,8 +39,9 @@ func NewServer(
 	}
 }
 
-func (s *Server) Start(_ context.Context) error {
-	listener, err := net.Listen("tcp", s.address)
+func (s *Server) Start(ctx context.Context) error {
+	var lc net.ListenConfig
+	listener, err := lc.Listen(ctx, "tcp", s.address)
 	if err != nil {
 		s.log.Error("Failed to listen", "address", s.address, "error", err.Error())
 

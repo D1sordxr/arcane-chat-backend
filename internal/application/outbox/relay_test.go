@@ -3,7 +3,6 @@ package outbox_test
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"sync/atomic"
 	"testing"
@@ -21,7 +20,7 @@ func (s *stubBatchProcessor) ProcessBatch(ctx context.Context) (int, error) {
 }
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 func TestRelayDrainsUntilPartialBatch(t *testing.T) {

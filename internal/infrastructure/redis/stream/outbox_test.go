@@ -33,7 +33,8 @@ type fakeRedisServer struct {
 func startFakeRedis(t *testing.T, replyFn func(cmd []string) string) *fakeRedisServer {
 	t.Helper()
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
@@ -275,7 +276,8 @@ func TestOutboxPublisherPartialFailure(t *testing.T) {
 func TestOutboxPublisherConnectionError(t *testing.T) {
 	t.Parallel()
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}

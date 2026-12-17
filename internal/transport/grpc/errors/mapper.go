@@ -23,8 +23,7 @@ func MapError(err error) error {
 		return s.Err()
 	}
 
-	var validationErr *validate.Error
-	if errors.As(err, &validationErr) {
+	if validationErr, ok := errors.AsType[*validate.Error](err); ok {
 		return validationStatus(validationErr)
 	}
 

@@ -1,6 +1,7 @@
 package env
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -25,7 +26,7 @@ func (l *Loader) Err() error {
 }
 
 func (l *Loader) missing(key string) {
-	l.problems = append(l.problems, fmt.Sprintf("%s is required", key))
+	l.problems = append(l.problems, key+" is required")
 }
 
 func (l *Loader) invalid(key, value string, err error) {
@@ -166,7 +167,7 @@ func (l *Loader) StringSlice(key, separator string) []string {
 	}
 
 	if len(values) == 0 {
-		l.invalid(key, raw, fmt.Errorf("no values"))
+		l.invalid(key, raw, errors.New("no values"))
 
 		return nil
 	}

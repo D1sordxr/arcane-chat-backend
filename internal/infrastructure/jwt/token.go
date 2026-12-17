@@ -1,6 +1,7 @@
 package jwt
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -66,17 +67,17 @@ func (p *TokenParser) Do(tokenStr domainUser.JWTToken) (domainUser.IDClaims, dom
 
 	claims, ok := token.Claims.(jwtlib.MapClaims)
 	if !ok {
-		return "", "", fmt.Errorf("invalid token claims format")
+		return "", "", errors.New("invalid token claims format")
 	}
 
 	id, ok := claims[idClaim].(string)
 	if !ok {
-		return "", "", fmt.Errorf("id claim missing or invalid")
+		return "", "", errors.New("id claim missing or invalid")
 	}
 
 	email, ok := claims[emailClaim].(string)
 	if !ok {
-		return "", "", fmt.Errorf("email claim missing or invalid")
+		return "", "", errors.New("email claim missing or invalid")
 	}
 
 	p.log.Debug("JWT claims parsed", "id", id)

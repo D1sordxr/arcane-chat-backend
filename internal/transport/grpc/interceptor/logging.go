@@ -63,13 +63,15 @@ func requestID(ctx context.Context) string {
 }
 
 func logByCode(ctx context.Context, log *slog.Logger, code codes.Code, msg string, fields ...any) {
-	level := slog.LevelWarn
+	var level slog.Level
 
 	switch code {
 	case codes.OK:
 		level = slog.LevelInfo
 	case codes.Internal, codes.Unknown, codes.DataLoss, codes.Unavailable:
 		level = slog.LevelError
+	default:
+		level = slog.LevelWarn
 	}
 
 	log.Log(ctx, level, msg, fields...)

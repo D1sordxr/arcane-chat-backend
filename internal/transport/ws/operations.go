@@ -94,6 +94,8 @@ func clientErrorMessage(err error) string {
 		switch st.Code() {
 		case codes.InvalidArgument, codes.PermissionDenied, codes.NotFound:
 			return st.Message()
+		default:
+			return "failed to send message"
 		}
 	}
 

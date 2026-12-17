@@ -3,7 +3,6 @@ package stream_test
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"slices"
 	"strings"
@@ -22,7 +21,7 @@ func (f eventHandlerFunc) HandleEvent(ctx context.Context, event stream.Event) e
 }
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 func respBulk(s string) string {

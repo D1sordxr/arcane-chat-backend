@@ -24,6 +24,12 @@ const (
 )
 
 func main() {
+	if err := run(); err != nil {
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
@@ -33,19 +39,19 @@ func main() {
 
 	if err := loader.Err(); err != nil {
 		slog.Error("Failed to load config", "error", err.Error())
-		os.Exit(1)
+		return err
 	}
 
 	log, err := logging.New(logCfg, os.Stdout)
 	if err != nil {
 		slog.Error("Failed to build logger", "error", err.Error())
-		os.Exit(1)
+		return err
 	}
 
 	db, err := sql.Open("pgx", cfg.ConnectionString())
 	if err != nil {
 		log.Error("Failed to open database", "error", err.Error())
-		os.Exit(1)
+		return err
 	}
 	defer func() {
 		if closeErr := db.Close(); closeErr != nil {
@@ -57,17 +63,18 @@ func main() {
 
 	if err = waitForDatabase(ctx, db); err != nil {
 		log.Error("Database is unreachable", "error", err.Error())
-		os.Exit(1)
+		return err
 	}
 
 	log.Info("Applying migrations")
 
 	if err = migrations.Up(db); err != nil {
 		log.Error("Failed to apply migrations", "error", err.Error())
-		os.Exit(1)
+		return err
 	}
 
 	log.Info("Migrations applied")
+	return nil
 }
 
 func waitForDatabase(ctx context.Context, db *sql.DB) error {

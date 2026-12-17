@@ -1,6 +1,7 @@
 package outboxprocessor
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -60,16 +61,16 @@ func NewConfig() (*Config, error) {
 	}
 
 	if cfg.Stream.MaxLen <= 0 {
-		return nil, fmt.Errorf("outbox-processor config: REDIS_STREAM_MAX_LEN must be positive")
+		return nil, errors.New("outbox-processor config: REDIS_STREAM_MAX_LEN must be positive")
 	}
 	if cfg.BatchSize <= 0 {
-		return nil, fmt.Errorf("outbox-processor config: OUTBOX_BATCH_SIZE must be positive")
+		return nil, errors.New("outbox-processor config: OUTBOX_BATCH_SIZE must be positive")
 	}
 	if cfg.PollInterval <= 0 {
-		return nil, fmt.Errorf("outbox-processor config: OUTBOX_POLL_INTERVAL must be positive")
+		return nil, errors.New("outbox-processor config: OUTBOX_POLL_INTERVAL must be positive")
 	}
 	if cfg.BatchTimeout <= 0 {
-		return nil, fmt.Errorf("outbox-processor config: OUTBOX_BATCH_TIMEOUT must be positive")
+		return nil, errors.New("outbox-processor config: OUTBOX_BATCH_TIMEOUT must be positive")
 	}
 
 	return &cfg, nil

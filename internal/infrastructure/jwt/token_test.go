@@ -1,7 +1,6 @@
 package jwt_test
 
 import (
-	"io"
 	"log/slog"
 	"testing"
 
@@ -16,7 +15,7 @@ func TestTokenCreateAndParseRoundTrip(t *testing.T) {
 
 	userID := uuid.New()
 	creator := jwt.NewTokenCreator("test-secret")
-	parser := jwt.NewTokenParser(slog.New(slog.NewTextHandler(io.Discard, nil)), "test-secret")
+	parser := jwt.NewTokenParser(slog.New(slog.DiscardHandler), "test-secret")
 
 	token, err := creator.Do(domainUser.User{
 		UserID: userID,
@@ -42,7 +41,7 @@ func TestTokenParserRejectsWrongSecret(t *testing.T) {
 	t.Parallel()
 
 	creator := jwt.NewTokenCreator("secret-a")
-	parser := jwt.NewTokenParser(slog.New(slog.NewTextHandler(io.Discard, nil)), "secret-b")
+	parser := jwt.NewTokenParser(slog.New(slog.DiscardHandler), "secret-b")
 
 	token, err := creator.Do(domainUser.User{
 		UserID: uuid.New(),

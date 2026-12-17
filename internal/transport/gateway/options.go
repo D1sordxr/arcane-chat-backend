@@ -17,10 +17,11 @@ import (
 )
 
 const (
-	authorizationKey = "authorization"
-	bearerPrefix     = "Bearer "
-	expiredMaxAge    = -1
-	requestIDHeader  = "X-Request-Id"
+	authorizationKey    = "authorization"
+	authorizationHeader = "Authorization"
+	bearerPrefix        = "Bearer "
+	expiredMaxAge       = -1
+	requestIDHeader     = "X-Request-ID"
 )
 
 func newMux(cfg cookie.Config) *runtime.ServeMux {
@@ -44,7 +45,7 @@ func annotator(cookieName string) func(context.Context, *http.Request) metadata.
 			md.Set(interceptor.RequestIDKey, requestID)
 		}
 
-		if r.Header.Get(authorizationKey) != "" {
+		if r.Header.Get(authorizationHeader) != "" {
 			return md
 		}
 

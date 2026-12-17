@@ -100,6 +100,39 @@ func newGateway(t *testing.T) (*httptest.Server, stubs) {
 	return server, s
 }
 
+func doGet(t *testing.T, server *httptest.Server, path string) *http.Response {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+path, nil)
+	if err != nil {
+		t.Fatalf("build GET %s: %v", path, err)
+	}
+
+	resp, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatalf("GET %s: %v", path, err)
+	}
+
+	return resp
+}
+
+func doPost(t *testing.T, server *httptest.Server, path, body string) *http.Response {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("build POST %s: %v", path, err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatalf("POST %s: %v", path, err)
+	}
+
+	return resp
+}
+
 func TestLoginSetsHTTPOnlyCookie(t *testing.T) {
 	t.Parallel()
 
@@ -114,14 +147,7 @@ func TestLoginSetsHTTPOnlyCookie(t *testing.T) {
 			Token:    testToken,
 		}, nil)
 
-	resp, err := server.Client().Post(
-		server.URL+"/v1/auth/login",
-		"application/json",
-		strings.NewReader(`{"email":"`+testEmail+`","password":"secret"}`),
-	)
-	if err != nil {
-		t.Fatalf("login request: %v", err)
-	}
+	resp := doPost(t, server, "/v1/auth/login", `{"email":"`+testEmail+`","password":"secret"}`)
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
@@ -151,10 +177,7 @@ func TestGetCurrentUserWithoutCookieIsUnauthenticated(t *testing.T) {
 
 	server, _ := newGateway(t)
 
-	resp, err := server.Client().Get(server.URL + "/v1/auth/me")
-	if err != nil {
-		t.Fatalf("me request: %v", err)
-	}
+	resp := doGet(t, server, "/v1/auth/me")
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusUnauthorized {
@@ -224,10 +247,7 @@ func TestLogoutExpiresCookie(t *testing.T) {
 
 	server, _ := newGateway(t)
 
-	resp, err := server.Client().Post(server.URL+"/v1/auth/logout", "application/json", strings.NewReader(`{}`))
-	if err != nil {
-		t.Fatalf("logout request: %v", err)
-	}
+	resp := doPost(t, server, "/v1/auth/logout", `{}`)
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
@@ -252,14 +272,7 @@ func TestRegisterRejectsInvalidEmail(t *testing.T) {
 
 	server, _ := newGateway(t)
 
-	resp, err := server.Client().Post(
-		server.URL+"/v1/auth/register",
-		"application/json",
-		strings.NewReader(`{"username":"oleg","email":"not-an-email","password":"secret-password"}`),
-	)
-	if err != nil {
-		t.Fatalf("register request: %v", err)
-	}
+	resp := doPost(t, server, "/v1/auth/register", `{"username":"oleg","email":"not-an-email","password":"secret-password"}`)
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusBadRequest {
@@ -278,7 +291,7 @@ func TestRegisterRejectsInvalidEmail(t *testing.T) {
 			} `json:"field_violations"`
 		} `json:"details"`
 	}
-	if err = json.NewDecoder(resp.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
 
@@ -309,7 +322,7 @@ func TestRequestIDIsEchoedBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}
-	req.Header.Set("X-Request-Id", "req-from-client")
+	req.Header.Set("X-Request-ID", "req-from-client")
 
 	resp, err := server.Client().Do(req)
 	if err != nil {
@@ -317,12 +330,12 @@ func TestRequestIDIsEchoedBack(t *testing.T) {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if got := resp.Header.Get("X-Request-Id"); got != "req-from-client" {
-		t.Errorf("X-Request-Id = %q, want %q", got, "req-from-client")
+	if got := resp.Header.Get("X-Request-ID"); got != "req-from-client" {
+		t.Errorf("X-Request-ID = %q, want %q", got, "req-from-client")
 	}
 
-	if values := resp.Header.Values("X-Request-Id"); len(values) != 1 {
-		t.Errorf("X-Request-Id set %d times, want 1: %v", len(values), values)
+	if values := resp.Header.Values("X-Request-ID"); len(values) != 1 {
+		t.Errorf("X-Request-ID set %d times, want 1: %v", len(values), values)
 	}
 }
 
@@ -331,19 +344,16 @@ func TestRequestIDIsGeneratedWhenMissing(t *testing.T) {
 
 	server, _ := newGateway(t)
 
-	resp, err := server.Client().Post(server.URL+"/v1/auth/logout", "application/json", strings.NewReader(`{}`))
-	if err != nil {
-		t.Fatalf("logout request: %v", err)
-	}
+	resp := doPost(t, server, "/v1/auth/logout", `{}`)
 	defer func() { _ = resp.Body.Close() }()
 
-	requestID := resp.Header.Get("X-Request-Id")
+	requestID := resp.Header.Get("X-Request-ID")
 	if requestID == "" {
-		t.Fatal("X-Request-Id is missing")
+		t.Fatal("X-Request-ID is missing")
 	}
 
-	if _, err = uuid.Parse(requestID); err != nil {
-		t.Errorf("X-Request-Id = %q, want a uuid", requestID)
+	if _, err := uuid.Parse(requestID); err != nil {
+		t.Errorf("X-Request-ID = %q, want a uuid", requestID)
 	}
 }
 
@@ -352,18 +362,15 @@ func TestUnknownRouteIsAnsweredWithRequestID(t *testing.T) {
 
 	server, _ := newGateway(t)
 
-	resp, err := server.Client().Get(server.URL + "/v1/does-not-exist")
-	if err != nil {
-		t.Fatalf("request: %v", err)
-	}
+	resp := doGet(t, server, "/v1/does-not-exist")
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusNotFound)
 	}
 
-	if resp.Header.Get("X-Request-Id") == "" {
-		t.Error("X-Request-Id is missing on a request that never reached gRPC")
+	if resp.Header.Get("X-Request-ID") == "" {
+		t.Error("X-Request-ID is missing on a request that never reached gRPC")
 	}
 }
 
@@ -372,22 +379,15 @@ func TestMalformedBodyNeverReachesUseCase(t *testing.T) {
 
 	server, _ := newGateway(t)
 
-	resp, err := server.Client().Post(
-		server.URL+"/v1/auth/login",
-		"application/json",
-		strings.NewReader(`{"email":`),
-	)
-	if err != nil {
-		t.Fatalf("login request: %v", err)
-	}
+	resp := doPost(t, server, "/v1/auth/login", `{"email":`)
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusBadRequest)
 	}
 
-	if resp.Header.Get("X-Request-Id") == "" {
-		t.Error("X-Request-Id is missing on a malformed request")
+	if resp.Header.Get("X-Request-ID") == "" {
+		t.Error("X-Request-ID is missing on a malformed request")
 	}
 }
 
@@ -397,7 +397,7 @@ func TestCORSAllowsAndExposesRequestID(t *testing.T) {
 	server, _ := newGateway(t)
 
 	req, err := http.NewRequestWithContext(
-		context.Background(),
+		t.Context(),
 		http.MethodOptions,
 		server.URL+"/v1/auth/login",
 		nil,
@@ -416,11 +416,11 @@ func TestCORSAllowsAndExposesRequestID(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("status = %d, want 204", resp.StatusCode)
 	}
-	if !strings.Contains(resp.Header.Get("Access-Control-Allow-Headers"), "X-Request-Id") {
-		t.Errorf("Allow-Headers = %q, want X-Request-Id", resp.Header.Get("Access-Control-Allow-Headers"))
+	if !strings.Contains(resp.Header.Get("Access-Control-Allow-Headers"), "X-Request-ID") {
+		t.Errorf("Allow-Headers = %q, want X-Request-ID", resp.Header.Get("Access-Control-Allow-Headers"))
 	}
-	if resp.Header.Get("Access-Control-Expose-Headers") != "X-Request-Id" {
-		t.Errorf("Expose-Headers = %q, want X-Request-Id", resp.Header.Get("Access-Control-Expose-Headers"))
+	if resp.Header.Get("Access-Control-Expose-Headers") != "X-Request-ID" {
+		t.Errorf("Expose-Headers = %q, want X-Request-ID", resp.Header.Get("Access-Control-Expose-Headers"))
 	}
 }
 
@@ -437,14 +437,7 @@ func TestRegisterDuplicateEmailReturnsConflict(t *testing.T) {
 		}).
 		Return(command.RegisterOut{}, domainUser.ErrAlreadyExists)
 
-	resp, err := server.Client().Post(
-		server.URL+"/v1/auth/register",
-		"application/json",
-		strings.NewReader(`{"username":"oleg","email":"`+testEmail+`","password":"secret-password"}`),
-	)
-	if err != nil {
-		t.Fatalf("register request: %v", err)
-	}
+	resp := doPost(t, server, "/v1/auth/register", `{"username":"oleg","email":"`+testEmail+`","password":"secret-password"}`)
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusConflict {

@@ -1,6 +1,7 @@
 package wsserver
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -66,10 +67,10 @@ func NewConfig() (*Config, error) {
 	}
 
 	if cfg.GRPCTimeout <= 0 {
-		return nil, fmt.Errorf("ws-server config: WS_GRPC_TIMEOUT must be positive")
+		return nil, errors.New("ws-server config: WS_GRPC_TIMEOUT must be positive")
 	}
 	if cfg.StreamBlock <= 0 {
-		return nil, fmt.Errorf("ws-server config: REDIS_STREAM_BLOCK must be positive")
+		return nil, errors.New("ws-server config: REDIS_STREAM_BLOCK must be positive")
 	}
 
 	return &cfg, nil

@@ -2,6 +2,7 @@ package apiclient
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -72,7 +73,7 @@ func (c *Client) SendMessage(
 
 	msg := resp.GetMessage()
 	if msg == nil {
-		return chathub.Message{}, fmt.Errorf("send message: empty response message")
+		return chathub.Message{}, errors.New("send message: empty response message")
 	}
 
 	out := chathub.Message{

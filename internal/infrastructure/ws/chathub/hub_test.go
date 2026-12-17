@@ -3,7 +3,6 @@ package chathub_test
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +22,7 @@ func (f opHandlerFunc) Handle(ctx context.Context, session chathub.Session, raw 
 }
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 func dialHubConn(
@@ -32,7 +31,6 @@ func dialHubConn(
 	userID string,
 	chatIDs []string,
 	handler chathub.OperationHandler,
-	opts chathub.ConnOptions,
 ) *websocket.Conn {
 	t.Helper()
 
@@ -46,7 +44,7 @@ func dialHubConn(
 			t.Errorf("upgrade: %v", err)
 			return
 		}
-		conn := chathub.NewConn(discardLogger(), socket, userID, "tok", chatIDs, handler, opts)
+		conn := chathub.NewConn(discardLogger(), socket, userID, "tok", chatIDs, handler, chathub.ConnOptions{})
 		hub.ServeConn(conn)
 	}))
 	t.Cleanup(srv.Close)
@@ -64,10 +62,10 @@ func dialHubConn(
 	return client
 }
 
-func waitForCondition(t *testing.T, timeout time.Duration, cond func() bool) {
+func waitForCondition(t *testing.T, cond func() bool) {
 	t.Helper()
 
-	deadline := time.Now().Add(timeout)
+	deadline := time.Now().Add(time.Second)
 	for time.Now().Before(deadline) {
 		if cond() {
 			return
@@ -88,11 +86,11 @@ func TestHubMultiTabAndChatIsolation(t *testing.T) {
 		_ = hub.Shutdown(ctx)
 	})
 
-	tab1 := dialHubConn(t, hub, "user-1", []string{"chat-a"}, nil, chathub.ConnOptions{})
-	tab2 := dialHubConn(t, hub, "user-1", []string{"chat-a"}, nil, chathub.ConnOptions{})
-	other := dialHubConn(t, hub, "user-2", []string{"chat-b"}, nil, chathub.ConnOptions{})
+	tab1 := dialHubConn(t, hub, "user-1", []string{"chat-a"}, nil)
+	tab2 := dialHubConn(t, hub, "user-1", []string{"chat-a"}, nil)
+	other := dialHubConn(t, hub, "user-2", []string{"chat-b"}, nil)
 
-	waitForCondition(t, time.Second, func() bool {
+	waitForCondition(t, func() bool {
 		return hub.ConnCount() == 3 && hub.ChatConnCount("chat-a") == 2 && hub.ChatConnCount("chat-b") == 1
 	})
 
@@ -116,7 +114,7 @@ func TestHubMultiTabAndChatIsolation(t *testing.T) {
 	}
 
 	_ = tab1.Close()
-	waitForCondition(t, time.Second, func() bool {
+	waitForCondition(t, func() bool {
 		return hub.ChatConnCount("chat-a") == 1
 	})
 
@@ -137,10 +135,10 @@ func TestHubSubscribeUserAddsAllTabs(t *testing.T) {
 		_ = hub.Shutdown(ctx)
 	})
 
-	tab1 := dialHubConn(t, hub, "user-1", nil, nil, chathub.ConnOptions{})
-	tab2 := dialHubConn(t, hub, "user-1", nil, nil, chathub.ConnOptions{})
+	tab1 := dialHubConn(t, hub, "user-1", nil, nil)
+	tab2 := dialHubConn(t, hub, "user-1", nil, nil)
 
-	waitForCondition(t, time.Second, func() bool {
+	waitForCondition(t, func() bool {
 		return hub.ConnCount() == 2
 	})
 
@@ -186,10 +184,10 @@ func TestHubSlowOperationDoesNotBlockBroadcast(t *testing.T) {
 		return chathub.SuccessResponse(1, chathub.OpSendMessage, nil), false
 	})
 
-	sender := dialHubConn(t, hub, "user-1", []string{"chat-a"}, slowHandler, chathub.ConnOptions{})
-	receiver := dialHubConn(t, hub, "user-2", []string{"chat-a"}, nil, chathub.ConnOptions{})
+	sender := dialHubConn(t, hub, "user-1", []string{"chat-a"}, slowHandler)
+	receiver := dialHubConn(t, hub, "user-2", []string{"chat-a"}, nil)
 
-	waitForCondition(t, time.Second, func() bool {
+	waitForCondition(t, func() bool {
 		return hub.ConnCount() == 2
 	})
 
@@ -233,8 +231,8 @@ func TestHubCloseAfterOperationDeliversResponseThenCloses(t *testing.T) {
 		return chathub.ErrorResponse(7, chathub.OpSendMessage, "unauthorized"), true
 	})
 
-	client := dialHubConn(t, hub, "user-1", []string{"chat-a"}, handler, chathub.ConnOptions{})
-	waitForCondition(t, time.Second, func() bool {
+	client := dialHubConn(t, hub, "user-1", []string{"chat-a"}, handler)
+	waitForCondition(t, func() bool {
 		return hub.ConnCount() == 1
 	})
 
@@ -261,7 +259,7 @@ func TestHubCloseAfterOperationDeliversResponseThenCloses(t *testing.T) {
 		t.Fatal("expected websocket to close after closeAfter response")
 	}
 
-	waitForCondition(t, time.Second, func() bool {
+	waitForCondition(t, func() bool {
 		return hub.ConnCount() == 0
 	})
 }
@@ -271,8 +269,8 @@ func TestHubShutdownClosesActiveConnectionsAndRejectsNew(t *testing.T) {
 
 	hub := chathub.NewHub(discardLogger())
 
-	client := dialHubConn(t, hub, "user-1", []string{"chat-a"}, nil, chathub.ConnOptions{})
-	waitForCondition(t, time.Second, func() bool {
+	client := dialHubConn(t, hub, "user-1", []string{"chat-a"}, nil)
+	waitForCondition(t, func() bool {
 		return hub.ConnCount() == 1
 	})
 

@@ -31,6 +31,12 @@ type client struct {
 }
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatalf("Broadcaster error: %v", err)
+	}
+}
+
+func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -41,11 +47,12 @@ func main() {
 
 	c, err := dial(ctx, wsURL, origin, token, chatID)
 	if err != nil {
-		log.Fatalf("Failed to connect: %v", err)
+		return fmt.Errorf("connect: %w", err)
 	}
 	defer c.close()
 
 	c.run(ctx)
+	return nil
 }
 
 func dial(ctx context.Context, wsURL, origin, token, chatID string) (*client, error) {

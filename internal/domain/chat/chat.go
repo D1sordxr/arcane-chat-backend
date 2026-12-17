@@ -9,7 +9,7 @@ import (
 type Preview struct {
 	ChatID       uuid.UUID      `json:"chat_id"`
 	Name         string         `json:"name"`
-	LastMessage  MessagePreview `json:"last_message,omitempty"`
+	LastMessage  MessagePreview `json:"last_message,omitzero"`
 	UnreadCount  int            `json:"unread_count,omitempty"`
 	AvatarURL    string         `json:"avatar_url,omitempty"`
 	Participants []Participant  `json:"participants"`

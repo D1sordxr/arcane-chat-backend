@@ -8,13 +8,54 @@ linters:
   enable:
     - asasalint
     - bodyclose
+    - canonicalheader
+    - contextcheck
+    - durationcheck
+    - errchkjson
+    - errname
+    - errorlint
+    - exhaustive
+    - exptostd
+    - fatcontext
+    - gocritic
     - gocyclo
     - gosec
+    - makezero
+    - misspell
+    - modernize
+    - nilerr
+    - nilnesserr
+    - noctx
+    - nolintlint
+    - nosprintfhostport
+    - perfsprint
+    - prealloc
+    - predeclared
+    - protogetter
+    - recvcheck
     - revive
+    - sloglint
+    - thelper
+    - tparallel
+    - unconvert
+    - unparam
+    - unqueryvet
+    - usestdlibvars
+    - usetesting
+    - wastedassign
   settings:
+    exhaustive:
+      default-signifies-exhaustive: true
     gocyclo:
       min-complexity: 20
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    sloglint:
+      no-mixed-args: true
+      kv-only: true
   exclusions:
+    generated: lax
     rules:
       - linters: [revive]
         text: "should have comment|package-comments|unused-parameter"
@@ -23,14 +64,14 @@ linters:
       - linters: [gosec]
         path: _test\.go
       - linters: [gosec]
-        text: "G703"
-        path: internal/infrastructure/config/loader/
-      - linters: [gosec]
         text: "G124"
         path: internal/transport/gateway/
       - linters: [revive]
         text: "var-naming"
         path: internal/transport/grpc/handler/
+      - linters: [contextcheck]
+        text: "ServeConn"
+        path: internal/infrastructure/ws/chathub/
 
 issues:
   max-issues-per-linter: 100
