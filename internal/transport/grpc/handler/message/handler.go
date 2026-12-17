@@ -1,6 +1,10 @@
 package message
 
-//go:generate gowrap gen -g -p . -i Handler -t $GOWRAP_OP_TPL -o handler_with_tracing.go -v "OpPrefix=message.Handler"
+import (
+	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
+)
+
+var _ v1.MessageServiceServer = (*HandlerImpl)(nil)
 
 type HandlerImpl struct {
 	uc useCase

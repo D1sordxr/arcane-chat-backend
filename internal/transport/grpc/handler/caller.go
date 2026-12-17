@@ -5,12 +5,16 @@ import (
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
+	grpcerrors "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/errors"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/identity"
 )
 
-var ErrUnauthenticated = status.Error(codes.Unauthenticated, "authentication required")
+var ErrUnauthenticated = grpcerrors.New(
+	codes.Unauthenticated,
+	grpcerrors.ReasonAuthRequired,
+	"authentication required",
+)
 
 func CallerID(ctx context.Context) (uuid.UUID, error) {
 	caller, ok := identity.From(ctx)

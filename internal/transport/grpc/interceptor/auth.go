@@ -9,11 +9,11 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
 	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
+	grpcerrors "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/errors"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/identity"
 )
 
@@ -73,12 +73,20 @@ func (a *Auth) Unary() grpc.UnaryServerInterceptor {
 func (a *Auth) authenticate(ctx context.Context) (identity.Identity, error) {
 	md, ok := metadata.FromIncomingContext(ctx)
 	if !ok {
-		return identity.Identity{}, status.Error(codes.Unauthenticated, "authentication required")
+		return identity.Identity{}, grpcerrors.New(
+			codes.Unauthenticated,
+			grpcerrors.ReasonAuthRequired,
+			"authentication required",
+		)
 	}
 
 	values := md.Get(authorizationKey)
 	if len(values) == 0 {
-		return identity.Identity{}, status.Error(codes.Unauthenticated, "authentication required")
+		return identity.Identity{}, grpcerrors.New(
+			codes.Unauthenticated,
+			grpcerrors.ReasonAuthRequired,
+			"authentication required",
+		)
 	}
 
 	token := values[0]
@@ -88,12 +96,20 @@ func (a *Auth) authenticate(ctx context.Context) (identity.Identity, error) {
 
 	idClaim, emailClaim, err := a.parser.Do(domainUser.JWTToken(token))
 	if err != nil {
-		return identity.Identity{}, status.Error(codes.Unauthenticated, "invalid or expired token")
+		return identity.Identity{}, grpcerrors.New(
+			codes.Unauthenticated,
+			grpcerrors.ReasonInvalidToken,
+			"invalid or expired token",
+		)
 	}
 
 	userID, err := uuid.Parse(string(idClaim))
 	if err != nil {
-		return identity.Identity{}, status.Error(codes.Unauthenticated, "invalid token subject")
+		return identity.Identity{}, grpcerrors.New(
+			codes.Unauthenticated,
+			grpcerrors.ReasonInvalidToken,
+			"invalid token subject",
+		)
 	}
 
 	return identity.Identity{UserID: userID, Email: string(emailClaim)}, nil

@@ -49,7 +49,7 @@ func newGateway(t *testing.T) (*httptest.Server, stubs) {
 		useCase: userMocks.NewMockuseCase(ctrl),
 	}
 
-	handler := userHandler.NewHandlerWithTracing(userHandler.NewHandler(s.useCase))
+	handler := userHandler.NewHandler(s.useCase)
 
 	auth := interceptor.NewAuth(s.parser, interceptor.PublicMethods...)
 	grpcLogger := interceptor.NewLogger(logging.Discard())
@@ -284,6 +284,8 @@ func TestRegisterRejectsInvalidEmail(t *testing.T) {
 		Message string `json:"message"`
 		Details []struct {
 			Type            string `json:"@type"`
+			Reason          string `json:"reason"`
+			Domain          string `json:"domain"`
 			FieldViolations []struct {
 				Field       string `json:"field"`
 				Reason      string `json:"reason"`
@@ -295,16 +297,26 @@ func TestRegisterRejectsInvalidEmail(t *testing.T) {
 		t.Fatalf("decode response: %v", err)
 	}
 
-	if len(body.Details) == 0 || len(body.Details[0].FieldViolations) == 0 {
-		t.Fatalf("no field violations in response: %+v", body)
+	var (
+		hasErrorInfo bool
+		emailRule    string
+	)
+	for _, d := range body.Details {
+		if d.Reason == "VALIDATION_FAILED" && d.Domain == "arcanechat.v1" {
+			hasErrorInfo = true
+		}
+		for _, v := range d.FieldViolations {
+			if v.Field == "email" {
+				emailRule = v.Reason
+			}
+		}
 	}
 
-	violation := body.Details[0].FieldViolations[0]
-	if violation.Field != "email" {
-		t.Errorf("field = %q, want %q", violation.Field, "email")
+	if !hasErrorInfo {
+		t.Errorf("missing ErrorInfo(VALIDATION_FAILED) in details: %+v", body.Details)
 	}
-	if violation.Reason == "" {
-		t.Error("violation has no rule id")
+	if emailRule == "" {
+		t.Errorf("missing email field violation in details: %+v", body.Details)
 	}
 }
 
@@ -442,5 +454,22 @@ func TestRegisterDuplicateEmailReturnsConflict(t *testing.T) {
 
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusConflict)
+	}
+
+	var body struct {
+		Message string `json:"message"`
+		Details []struct {
+			Reason string `json:"reason"`
+			Domain string `json:"domain"`
+		} `json:"details"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if body.Message != "user already exists" {
+		t.Errorf("message = %q, want user already exists", body.Message)
+	}
+	if len(body.Details) == 0 || body.Details[0].Reason != "USER_ALREADY_EXISTS" || body.Details[0].Domain != "arcanechat.v1" {
+		t.Errorf("details = %+v, want USER_ALREADY_EXISTS", body.Details)
 	}
 }

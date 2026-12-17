@@ -102,9 +102,9 @@ func run() error {
 		txManager,
 	))
 
-	users := userHandler.NewHandlerWithTracing(userHandler.NewHandler(userUseCase))
-	chats := chatHandler.NewHandlerWithTracing(chatHandler.NewHandler(chatUseCase))
-	messages := messageHandler.NewHandlerWithTracing(messageHandler.NewHandler(messageUseCase))
+	users := userHandler.NewHandler(userUseCase)
+	chats := chatHandler.NewHandler(chatUseCase)
+	messages := messageHandler.NewHandler(messageUseCase)
 
 	grpcLogger := interceptor.NewLogger(log)
 	grpcRecovery := interceptor.NewRecovery(log)

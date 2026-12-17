@@ -72,6 +72,9 @@ linters:
       - linters: [contextcheck]
         text: "ServeConn"
         path: internal/infrastructure/ws/chathub/
+      - linters: [gosec]
+        text: "G101"
+        path: internal/transport/grpc/errors/
 
 issues:
   max-issues-per-linter: 100

@@ -2,14 +2,20 @@ package handler
 
 import (
 	"github.com/google/uuid"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 )
 
 func ParseUUID(value string, field string) (uuid.UUID, error) {
 	parsed, err := uuid.Parse(value)
 	if err != nil {
-		return uuid.Nil, status.Errorf(codes.InvalidArgument, "%s must be a uuid", field)
+		return uuid.Nil, &validate.Error{
+			Violations: []validate.FieldViolation{{
+				Field:   field,
+				Rule:    "string.uuid",
+				Message: "must be a valid UUID",
+			}},
+		}
 	}
 
 	return parsed, nil

@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
 	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
+	grpcerrors "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/errors"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler"
 )
 
@@ -32,7 +32,11 @@ func (h *HandlerImpl) ListUserChatIds(
 	}
 
 	if callerID != userID {
-		return nil, status.Error(codes.PermissionDenied, "cannot list another user's chats")
+		return nil, grpcerrors.New(
+			codes.PermissionDenied,
+			grpcerrors.ReasonForbiddenUserScope,
+			"cannot list another user's chats",
+		)
 	}
 
 	out, err := h.uc.ChatIDs(ctx, query.ChatIDsIn{UserID: userID})

@@ -7,7 +7,8 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
+
+	grpcerrors "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/errors"
 )
 
 type Recovery struct {
@@ -32,7 +33,7 @@ func (r *Recovery) Unary() grpc.UnaryServerInterceptor {
 					"panic", rec,
 					"stack", string(debug.Stack()),
 				)
-				err = status.Error(codes.Internal, "internal error")
+				err = grpcerrors.New(codes.Internal, grpcerrors.ReasonInternal, "internal error")
 			}
 		}()
 
