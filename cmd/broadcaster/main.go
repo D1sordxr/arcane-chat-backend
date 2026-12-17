@@ -1,88 +1,92 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
-	"golang.org/x/net/websocket"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/dto"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/consts"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport"
+	"github.com/google/uuid"
+	"github.com/gorilla/websocket"
+
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
 )
 
 const (
-	userID = "57c7ea1e-cedf-4ed8-bad2-ed9347baac70"
-	chatID = "6585d0ad-f705-4723-8f9d-0b46c69290fa"
+	defaultServerURL = "ws://localhost:8081/ws"
+	defaultOrigin    = "http://localhost:3000"
+	defaultChatID    = "6585d0ad-f705-4723-8f9d-0b46c69290fa"
+	messageRate      = time.Millisecond
 )
 
-const (
-	defaultOrigin  = "http://localhost/"
-	serverURL      = "ws://localhost:8081/ws/" + userID
-	messageRate    = time.Millisecond
-	readBufferSize = 512
-)
-
-type WebSocketClient struct {
+type client struct {
 	conn    *websocket.Conn
+	chatID  string
 	counter int
 }
 
 func main() {
-	// Set up signal handling for graceful shutdown
-	done := make(chan os.Signal, 1)
-	signal.Notify(done, os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	// Initialize WebSocket connection
-	client, err := NewWebSocketClient()
+	wsURL := envOrDefault("WS_URL", defaultServerURL)
+	origin := envOrDefault("WS_ORIGIN", defaultOrigin)
+	chatID := envOrDefault("CHAT_ID", defaultChatID)
+	token := os.Getenv("JWT_TOKEN")
+
+	c, err := dial(ctx, wsURL, origin, token, chatID)
 	if err != nil {
-		log.Fatalf("Failed to initialize WebSocket client: %v", err)
+		log.Fatalf("Failed to connect: %v", err)
 	}
-	defer client.Close()
+	defer c.close()
 
-	// Start message processing loop
-	go client.ProcessMessages(done)
-
-	// Wait for shutdown signal
-	<-done
-	log.Println("Shutting down client...")
+	c.run(ctx)
 }
 
-func NewWebSocketClient() (*WebSocketClient, error) {
-	conn, err := websocket.Dial(serverURL, "", defaultOrigin)
-	if err != nil {
-		return nil, fmt.Errorf("failed to dial WebSocket: %w", err)
+func dial(ctx context.Context, wsURL, origin, token, chatID string) (*client, error) {
+	headers := http.Header{}
+	headers.Set("Origin", origin)
+	if token != "" {
+		headers.Set("Cookie", "jwt="+token)
 	}
 
-	return &WebSocketClient{
-		conn:    conn,
-		counter: 0,
+	conn, resp, err := websocket.DefaultDialer.DialContext(ctx, wsURL, headers)
+	if resp != nil && resp.Body != nil {
+		_ = resp.Body.Close()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("dial websocket: %w", err)
+	}
+
+	return &client{
+		conn:   conn,
+		chatID: chatID,
 	}, nil
 }
 
-func (c *WebSocketClient) Close() {
+func (c *client) close() {
 	if c.conn != nil {
-		if err := c.conn.Close(); err != nil {
-			log.Printf("Error closing WebSocket connection: %v", err)
-		}
+		_ = c.conn.Close()
 	}
 }
 
-func (c *WebSocketClient) ProcessMessages(done <-chan os.Signal) {
+func (c *client) run(ctx context.Context) {
 	ticker := time.NewTicker(messageRate)
 	defer ticker.Stop()
 
 	for {
 		select {
-		case <-done:
+		case <-ctx.Done():
+			log.Println("Shutting down broadcaster")
 			return
 		case <-ticker.C:
 			if err := c.sendMessage(); err != nil {
-				log.Printf("Error processing message: %v", err)
+				log.Printf("Send failed: %v", err)
 				return
 			}
 			c.counter++
@@ -90,45 +94,42 @@ func (c *WebSocketClient) ProcessMessages(done <-chan os.Signal) {
 	}
 }
 
-func (c *WebSocketClient) sendMessage() error {
-	// Prepare message
-	message := dto.Message{
-		UserID:  userID,
-		ChatID:  chatID,
-		Content: fmt.Sprintf("Hello World! %d", c.counter),
-	}
-
-	// Marshal message
-	messageBytes, err := json.Marshal(message)
+func (c *client) sendMessage() error {
+	body, err := json.Marshal(chathub.SendMessageBody{
+		ChatID:         c.chatID,
+		Content:        fmt.Sprintf("Hello World! %d", c.counter),
+		IdempotencyKey: uuid.NewString(),
+	})
 	if err != nil {
-		return fmt.Errorf("failed to marshal message: %w", err)
+		return fmt.Errorf("marshal body: %w", err)
 	}
 
-	// Prepare operation DTO
-	operation := transport.OperationHeader{
+	reqBytes, err := json.Marshal(chathub.Request{
 		ID:        c.counter,
-		Operation: consts.SendMessage.String(),
-		Body:      messageBytes,
-	}
-
-	// Marshal operation
-	operationBytes, err := json.Marshal(operation)
+		Operation: chathub.OpSendMessage,
+		Body:      body,
+	})
 	if err != nil {
-		return fmt.Errorf("failed to marshal operation: %w", err)
+		return fmt.Errorf("marshal request: %w", err)
 	}
 
-	// Send message
-	if _, err := c.conn.Write(operationBytes); err != nil {
-		return fmt.Errorf("failed to write to WebSocket: %w", err)
+	if err = c.conn.WriteMessage(websocket.TextMessage, reqBytes); err != nil {
+		return fmt.Errorf("write message: %w", err)
 	}
 
-	// Read response
-	response := make([]byte, readBufferSize)
-	n, err := c.conn.Read(response)
+	_, response, err := c.conn.ReadMessage()
 	if err != nil {
-		return fmt.Errorf("failed to read from WebSocket: %w", err)
+		return fmt.Errorf("read message: %w", err)
 	}
 
-	log.Printf("Received response: %s", response[:n])
+	log.Printf("Received response: %s", response)
 	return nil
+}
+
+func envOrDefault(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+
+	return fallback
 }

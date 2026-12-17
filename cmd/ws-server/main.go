@@ -8,19 +8,18 @@ import (
 	"syscall"
 
 	pkgapp "github.com/D1sordxr/packages/app"
+	"github.com/D1sordxr/packages/httpserver"
 	logging "github.com/D1sordxr/packages/log"
 	pkgredis "github.com/D1sordxr/packages/redis"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/application/message/useCases/broadcast"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/apiclient"
 	wsServer "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/wsserver"
+	jwtUser "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/jwt/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
-	streamNames "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream/names"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/ws/chathub/transport/sendMessage"
-	ginServer "github.com/D1sordxr/arcane-chat-backend/internal/transport/httpgin"
-	"github.com/D1sordxr/arcane-chat-backend/internal/transport/httpgin/handler/ws"
-	"github.com/D1sordxr/arcane-chat-backend/internal/transport/httpgin/middleware"
+	wsTransport "github.com/D1sordxr/arcane-chat-backend/internal/transport/ws"
 )
 
 func main() {
@@ -51,31 +50,58 @@ func run() error {
 		return err
 	}
 
-	redisStreamPub := stream.NewPublisherImpl(redisClient, streamNames.SentMessage.String())
-
-	wsClientStore := chathub.NewInMemoryClientStoreImpl()
-	wsClientManager := chathub.NewClientManagerV2(log, wsClientStore)
-
-	messageBroadcastWithPubUC := broadcast.NewMessageBroadcastWithPubImpl(
-		log,
-		redisStreamPub,
-		wsClientManager,
+	grpcConn, err := grpc.NewClient(
+		cfg.APIAddress,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
-	wsSendMsgOpHandler := sendMessage.New(messageBroadcastWithPubUC)
-	wsClientManager.MustSetOperationHandler(transport.NewOperationHandler(log, wsSendMsgOpHandler))
+	if err != nil {
+		_ = redisClient.Close()
+		log.Error("Failed to dial api gRPC server", "address", cfg.APIAddress, "error", err.Error())
+		return err
+	}
+	defer func() { _ = grpcConn.Close() }()
 
-	server := ginServer.NewServer(
+	apiClient := apiclient.New(grpcConn)
+	hub := chathub.NewHub(log)
+
+	opHandler := wsTransport.NewOperationHandler(log, apiClient)
+	upgradeHandler := wsTransport.NewUpgradeHandler(
 		log,
-		&cfg.HTTPServer,
-		ws.NewUpgradeHandler(wsClientManager, middleware.NewAuthAsClient()),
-		ws.NewBroadcastHandler(wsClientManager),
-		ws.NewHealthHandler(),
+		jwtUser.NewTokenParser(log, cfg.JWT.SecretKey),
+		apiClient,
+		hub,
+		opHandler,
+		wsTransport.Options{
+			CookieName:     cfg.Cookie.Name,
+			AllowedOrigins: cfg.AllowedOrigins,
+			GRPCTimeout:    cfg.GRPCTimeout,
+			ConnOptions: chathub.ConnOptions{
+				OpTimeout: cfg.GRPCTimeout,
+			},
+		},
 	)
+
+	fanout := stream.NewConsumer(
+		log,
+		redisClient,
+		cfg.Stream.Name,
+		wsTransport.NewFanoutHandler(log, hub),
+		stream.ConsumerOptions{
+			Block: cfg.StreamBlock,
+		},
+	)
+
+	server := httpserver.New(httpserver.Config{
+		Addr:              ":" + cfg.HTTPServer.Port,
+		ReadHeaderTimeout: cfg.HTTPServer.Timeout,
+		IdleTimeout:       cfg.HTTPServer.IdleTimeout,
+	}, wsTransport.NewMux(upgradeHandler))
 
 	app := pkgapp.New(
 		log,
 		pkgredis.NewClientComponent(redisClient, log, 0),
-		wsClientManager,
+		hub,
+		fanout,
 		server,
 	)
 
