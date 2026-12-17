@@ -2,31 +2,47 @@ package outboxprocessor
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/D1sordxr/packages/log"
 	pkgpostgres "github.com/D1sordxr/packages/postgres"
+	pkgredis "github.com/D1sordxr/packages/redis"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/kafka"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/logger"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/postgres"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/redis"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
+const (
+	defaultBatchSize    = 100
+	defaultPollInterval = 200 * time.Millisecond
+	defaultBatchTimeout = 10 * time.Second
+)
+
 type Config struct {
-	Env           apps.AppEnv
-	Log           log.Config
-	Storage       pkgpostgres.Config
-	MessageBroker kafka.Config
+	Env          apps.AppEnv
+	Log          log.Config
+	Storage      pkgpostgres.Config
+	Redis        pkgredis.Config
+	Stream       redis.StreamConfig
+	BatchSize    int
+	PollInterval time.Duration
+	BatchTimeout time.Duration
 }
 
 func NewConfig() (*Config, error) {
 	l := env.NewLoader()
 
 	cfg := Config{
-		Log:           logger.NewConfig(l),
-		Storage:       postgres.NewConfig(l),
-		MessageBroker: kafka.NewConfig(l),
+		Log:          logger.NewConfig(l),
+		Storage:      postgres.NewConfig(l),
+		Redis:        redis.NewConfig(l),
+		Stream:       redis.NewStreamConfig(l),
+		BatchSize:    l.IntDefault("OUTBOX_BATCH_SIZE", defaultBatchSize),
+		PollInterval: l.DurationDefault("OUTBOX_POLL_INTERVAL", defaultPollInterval),
+		BatchTimeout: l.DurationDefault("OUTBOX_BATCH_TIMEOUT", defaultBatchTimeout),
 	}
 
 	l.Custom("APP_ENV", func(raw string) error {
@@ -41,6 +57,19 @@ func NewConfig() (*Config, error) {
 
 	if err := l.Err(); err != nil {
 		return nil, fmt.Errorf("outbox-processor config: %w", err)
+	}
+
+	if cfg.Stream.MaxLen <= 0 {
+		return nil, fmt.Errorf("outbox-processor config: REDIS_STREAM_MAX_LEN must be positive")
+	}
+	if cfg.BatchSize <= 0 {
+		return nil, fmt.Errorf("outbox-processor config: OUTBOX_BATCH_SIZE must be positive")
+	}
+	if cfg.PollInterval <= 0 {
+		return nil, fmt.Errorf("outbox-processor config: OUTBOX_POLL_INTERVAL must be positive")
+	}
+	if cfg.BatchTimeout <= 0 {
+		return nil, fmt.Errorf("outbox-processor config: OUTBOX_BATCH_TIMEOUT must be positive")
 	}
 
 	return &cfg, nil

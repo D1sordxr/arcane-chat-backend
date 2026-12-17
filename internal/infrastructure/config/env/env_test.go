@@ -56,6 +56,12 @@ func TestDefaultsApplyWhenUnset(t *testing.T) {
 	if got := l.StringDefault("UNSET_STRING", "fallback"); got != "fallback" {
 		t.Errorf("StringDefault() = %q, want fallback", got)
 	}
+	if got := l.IntDefault("UNSET_INT", 42); got != 42 {
+		t.Errorf("IntDefault() = %d, want 42", got)
+	}
+	if got := l.Int64Default("UNSET_INT64", 10000); got != 10000 {
+		t.Errorf("Int64Default() = %d, want 10000", got)
+	}
 	if got := l.BoolDefault("UNSET_BOOL", true); !got {
 		t.Errorf("BoolDefault() = false, want true")
 	}
@@ -64,6 +70,37 @@ func TestDefaultsApplyWhenUnset(t *testing.T) {
 	}
 	if err := l.Err(); err != nil {
 		t.Errorf("Err() = %v, want nil", err)
+	}
+}
+
+func TestIntDefaultsReadAndValidate(t *testing.T) {
+	t.Setenv("GOOD_INT", "128")
+	t.Setenv("GOOD_INT64", "50000")
+	t.Setenv("BAD_INT", "abc")
+	t.Setenv("BAD_INT64", "xyz")
+
+	l := env.NewLoader()
+	if got := l.IntDefault("GOOD_INT", 10); got != 128 {
+		t.Errorf("IntDefault() = %d, want 128", got)
+	}
+	if got := l.Int64Default("GOOD_INT64", 10); got != 50000 {
+		t.Errorf("Int64Default() = %d, want 50000", got)
+	}
+	if got := l.IntDefault("BAD_INT", 10); got != 10 {
+		t.Errorf("IntDefault(bad) = %d, want fallback 10", got)
+	}
+	if got := l.Int64Default("BAD_INT64", 20); got != 20 {
+		t.Errorf("Int64Default(bad) = %d, want fallback 20", got)
+	}
+
+	err := l.Err()
+	if err == nil {
+		t.Fatal("Err() = nil, want error")
+	}
+	for _, key := range []string{"BAD_INT", "BAD_INT64"} {
+		if !strings.Contains(err.Error(), key) {
+			t.Errorf("error %q does not mention %s", err, key)
+		}
 	}
 }
 

@@ -57,12 +57,12 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 | Schema rewrite (migration 3), outbox table written in the message transaction | done |
 | Configuration from environment only, one Dockerfile for all binaries | done |
 | Shared infrastructure moved to [`D1sordxr/packages`](https://github.com/D1sordxr/packages) | in progress: logging, app runner, Postgres and Redis done; HTTP server moves with `ws-server` rewrite |
-| `outbox-processor` publishing to Redis Streams instead of Kafka | to do |
+| `outbox-processor` publishing to Redis Streams instead of Kafka | done |
 | `ws-server` as a gRPC client of `api`, reading the stream for fan-out | to do: still trusts the user id in the path and publishes to the stream itself |
-| Removing Kafka: `topic-creator` and consumer removed; producer goes with `outbox-processor` migration | in progress |
+| Removing Kafka (`topic-creator`, consumer and producer) | done |
 | `worker` (batched persistence from the stream) | removed: persistence lives in `api` |
 | Deduplication by `idempotency_key`: the contract requires the key, the server does not use it yet | to do |
-| Outbox throughput: LISTEN/NOTIFY wake-up, drain until empty, bigger batches | to do |
+| Outbox throughput: bigger batches, drain loop, pipelined `XADD`, batched `UPDATE` | done; `LISTEN/NOTIFY` wake-up and `processed` cleanup next |
 
 ## Services
 
@@ -120,7 +120,6 @@ internal/
     grpc/              # handlers, interceptors, error mapping
     gateway/           # grpc-gateway HTTP server: cookie auth, CORS, request logging
     httpgin/           # ws-server HTTP surface
-    worker/            # background loops
 migrations/            # goose SQL migrations
 ```
 

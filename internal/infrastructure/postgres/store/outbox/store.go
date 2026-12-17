@@ -2,14 +2,13 @@ package outbox
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	exec "github.com/D1sordxr/packages/postgres/executor"
-	"github.com/jackc/pgx/v5"
+	"github.com/google/uuid"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/entity"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 )
 
 type Store struct {
@@ -20,46 +19,44 @@ func NewStore(executor exec.Executor) *Store {
 	return &Store{executor: executor}
 }
 
-func (s *Store) GetMessagesForUpdate(ctx context.Context, filter filters.GetOutbox) ([]entity.Outbox, error) {
-	const op = "store.outbox.GetMessagesForUpdate"
+func (s *Store) ClaimPending(ctx context.Context, entityName vo.EntityName, limit int) ([]entity.Outbox, error) {
+	const op = "store.outbox.ClaimPending"
 
 	tx, err := s.executor.GetTxExecutor(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get transaction: %w", op, err)
 	}
 
-	query := `SELECT 
-		id, 
-		entity_name,
-		status, 
-		payload
-	FROM outbox
-	WHERE status = $1 AND entity_name = $2
-	ORDER BY created_at ASC
-	LIMIT $3
-	FOR UPDATE SKIP LOCKED`
+	const query = `
+		SELECT
+			id,
+			entity_name,
+			status,
+			payload
+		FROM outbox
+		WHERE entity_name = $1 AND status = $2
+		ORDER BY created_at ASC
+		LIMIT $3
+		FOR UPDATE SKIP LOCKED`
 
-	rows, err := tx.Query(ctx, query, filter.Status, filter.EntityName, filter.Limit)
+	rows, err := tx.Query(ctx, query, entityName, vo.StatusPending, limit)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
-		}
-		return nil, fmt.Errorf("%s: query message: %w", op, err)
+		return nil, fmt.Errorf("%s: query outbox: %w", op, err)
 	}
 	defer rows.Close()
 
 	var outboxes []entity.Outbox
 	for rows.Next() {
-		var outbox entity.Outbox
+		var record entity.Outbox
 		if err = rows.Scan(
-			&outbox.OutboxID,
-			&outbox.EntityName,
-			&outbox.Status,
-			&outbox.Payload,
+			&record.OutboxID,
+			&record.EntityName,
+			&record.Status,
+			&record.Payload,
 		); err != nil {
-			return nil, fmt.Errorf("%s: scan message: %w", op, err)
+			return nil, fmt.Errorf("%s: scan outbox: %w", op, err)
 		}
-		outboxes = append(outboxes, outbox)
+		outboxes = append(outboxes, record)
 	}
 
 	if err = rows.Err(); err != nil {
@@ -69,16 +66,24 @@ func (s *Store) GetMessagesForUpdate(ctx context.Context, filter filters.GetOutb
 	return outboxes, nil
 }
 
-func (s *Store) UpdateStatus(ctx context.Context, status filters.SetOutboxStatus) error {
-	const op = "store.outbox.UpdateStatus"
+func (s *Store) MarkProcessed(ctx context.Context, ids []uuid.UUID) error {
+	const op = "store.outbox.MarkProcessed"
+
+	if len(ids) == 0 {
+		return nil
+	}
 
 	tx, err := s.executor.GetTxExecutor(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: get transaction: %w", op, err)
 	}
 
-	query := `UPDATE outbox SET status = $1 WHERE id = $2`
-	if _, err = tx.Exec(ctx, query, status.Status, status.OutboxID); err != nil {
+	const query = `
+		UPDATE outbox
+		SET status = $1, updated_at = NOW()
+		WHERE id = ANY($2)`
+
+	if _, err = tx.Exec(ctx, query, vo.StatusProcessed, ids); err != nil {
 		return fmt.Errorf("%s: execute update: %w", op, err)
 	}
 

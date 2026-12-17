@@ -84,6 +84,38 @@ func (l *Loader) Int(key string) int {
 	return value
 }
 
+func (l *Loader) IntDefault(key string, fallback int) int {
+	raw, ok := l.lookup(key)
+	if !ok {
+		return fallback
+	}
+
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		l.invalid(key, raw, err)
+
+		return fallback
+	}
+
+	return value
+}
+
+func (l *Loader) Int64Default(key string, fallback int64) int64 {
+	raw, ok := l.lookup(key)
+	if !ok {
+		return fallback
+	}
+
+	value, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		l.invalid(key, raw, err)
+
+		return fallback
+	}
+
+	return value
+}
+
 func (l *Loader) BoolDefault(key string, fallback bool) bool {
 	raw, ok := l.lookup(key)
 	if !ok {

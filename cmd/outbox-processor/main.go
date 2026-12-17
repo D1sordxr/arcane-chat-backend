@@ -12,18 +12,14 @@ import (
 	pkgpostgres "github.com/D1sordxr/packages/postgres"
 	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/D1sordxr/packages/postgres/tx"
+	pkgredis "github.com/D1sordxr/packages/redis"
 
-	"github.com/D1sordxr/arcane-chat-backend/internal/application/outbox/useCases/process"
-	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/filters"
+	outboxApp "github.com/D1sordxr/arcane-chat-backend/internal/application/outbox"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/shared/outbox/vo"
 	config "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/apps/outboxprocessor"
-	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/kafka"
-	outboxStores "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/outbox"
-	"github.com/D1sordxr/arcane-chat-backend/internal/transport/worker"
-	"github.com/D1sordxr/arcane-chat-backend/internal/transport/worker/outbox"
+	outboxStore "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/postgres/store/outbox"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/redis/stream"
 )
-
-const outboxBatchLimit = 10
 
 func main() {
 	if err := run(); err != nil {
@@ -53,27 +49,37 @@ func run() error {
 		return err
 	}
 
+	redisClient, err := pkgredis.NewClient(ctx, &cfg.Redis)
+	if err != nil {
+		pool.Close()
+		log.Error("Failed to connect to redis", "error", err.Error())
+		return err
+	}
+
 	dbExec := exec.NewExecutor(pool)
 	txManager := tx.NewManager(dbExec)
-	producer := kafka.NewProducer(&cfg.MessageBroker)
 
-	processUC := process.NewUseCase(
-		outboxStores.NewStore(dbExec),
+	publisher := stream.NewOutboxPublisher(redisClient, cfg.Stream.Name, cfg.Stream.MaxLen)
+	processor := outboxApp.NewProcessor(
+		outboxStore.NewStore(dbExec),
 		txManager,
-		producer,
+		publisher,
+		vo.MessageEntity,
+		cfg.BatchSize,
 	)
-
-	processHandler := outbox.NewHandler(log, processUC, filters.GetOutbox{
-		EntityName: vo.MessageEntity,
-		Status:     vo.StatusPending,
-		Limit:      outboxBatchLimit,
-	})
+	relay := outboxApp.NewRelay(
+		log,
+		processor,
+		cfg.BatchSize,
+		cfg.PollInterval,
+		cfg.BatchTimeout,
+	)
 
 	app := pkgapp.New(
 		log,
 		pkgpostgres.NewPoolComponent(pool, log, 0),
-		producer,
-		worker.NewWorker(log, processHandler),
+		pkgredis.NewClientComponent(redisClient, log, 0),
+		relay,
 	)
 
 	if err = app.Run(ctx); err != nil {
