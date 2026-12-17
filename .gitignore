@@ -1,9 +1,7 @@
 /api
-/worker
 /ws-server
-/topic-creator
 /outbox-processor
-/broadcaster
+/migrate
 
 *.test
 *.out

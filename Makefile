@@ -1,4 +1,4 @@
-SERVICES = api ws-server outbox-processor broadcaster migrate
+SERVICES = api ws-server outbox-processor migrate
 IMAGE_TAG ?= dev
 
 LOCAL_BIN = $(CURDIR)/bin

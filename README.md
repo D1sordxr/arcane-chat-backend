@@ -72,7 +72,6 @@ The architecture above is the target of stage 3 of the roadmap. Where the code s
 | `cmd/ws-server` | WebSocket connections: client registry and delivery to local clients |
 | `cmd/outbox-processor` | Outbox relay |
 | `cmd/migrate` | goose migrations, run as a Job before the services |
-| `cmd/broadcaster` | Load generator: a WebSocket client that floods a chat |
 
 ## Running
 
