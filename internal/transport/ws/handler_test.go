@@ -290,6 +290,14 @@ func startWSTestEnv(t *testing.T, sender ws.MessageSender) *wsTestEnv {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 
+	deadline := time.Now().Add(time.Second)
+	for hub.ConnCount() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("timed out waiting for websocket registration in hub")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
 	return &wsTestEnv{
 		hub:    hub,
 		conn:   conn,
