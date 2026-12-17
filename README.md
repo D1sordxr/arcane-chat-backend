@@ -82,7 +82,8 @@ There is no docker-compose. PostgreSQL, Redis and MinIO run in the kubeadm clust
 make run             # api with local.env: HTTP gateway :8080, gRPC :9090
 make run-ws-server   # ws-server on :8081
 make images          # one image per binary from the shared Dockerfile
-make check           # build, vet, race tests, golangci-lint
+make check            # build, vet, race tests, golangci-lint
+make test-integration # Postgres + Redis testcontainers + full E2E flow
 ```
 
 Configuration is read from environment variables only; `local.env` holds the local values. In the cluster the same variables come from a ConfigMap and from a Secret synced from Vault by External Secrets Operator.

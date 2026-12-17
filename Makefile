@@ -8,7 +8,7 @@ GOWRAP_VERSION ?= v1.4.3
 MOCKGEN_VERSION ?= v0.6.0
 IFACEMAKER_VERSION ?= v1.3.0
 
-.PHONY: run run-ws-server build-go vet test lint check images install-tools gen-mocks gen-interfaces gen-tracing generate
+.PHONY: run run-ws-server build-go vet test test-integration lint check images install-tools gen-mocks gen-interfaces gen-tracing generate
 
 run:
 	set -a && . ./local.env && set +a && go run ./cmd/api
@@ -25,8 +25,11 @@ vet:
 test:
 	go test -race -shuffle=on ./...
 
+test-integration:
+	go test -tags=integration -race -v ./tests/integration/...
+
 lint:
-	golangci-lint run ./...
+	golangci-lint run --build-tags=integration ./...
 
 check: build-go vet test lint
 
