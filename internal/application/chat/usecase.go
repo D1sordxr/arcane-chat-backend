@@ -28,7 +28,7 @@ func NewUseCase(
 	tx port.TxManager,
 ) *UseCaseImpl {
 	return &UseCaseImpl{
-		create:    command.NewCreate(repo, users, outbox, tx),
+		create:    command.NewCreate(repo, users, reader, outbox, tx),
 		addMember: command.NewAddMember(repo, chats, users, outbox, tx),
 
 		previews: query.NewPreviews(reader),

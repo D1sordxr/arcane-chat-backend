@@ -22,6 +22,7 @@ import (
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/command"
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
+	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 	userVO "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
 	httpCfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
@@ -389,5 +390,66 @@ func TestMalformedBodyNeverReachesUseCase(t *testing.T) {
 
 	if resp.Header.Get("X-Request-Id") == "" {
 		t.Error("X-Request-Id is missing on a malformed request")
+	}
+}
+
+func TestCORSAllowsAndExposesRequestID(t *testing.T) {
+	t.Parallel()
+
+	server, _ := newGateway(t)
+
+	req, err := http.NewRequestWithContext(
+		context.Background(),
+		http.MethodOptions,
+		server.URL+"/v1/auth/login",
+		nil,
+	)
+	if err != nil {
+		t.Fatalf("build request: %v", err)
+	}
+	req.Header.Set("Origin", "http://localhost:3000")
+
+	resp, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatalf("preflight request: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204", resp.StatusCode)
+	}
+	if !strings.Contains(resp.Header.Get("Access-Control-Allow-Headers"), "X-Request-Id") {
+		t.Errorf("Allow-Headers = %q, want X-Request-Id", resp.Header.Get("Access-Control-Allow-Headers"))
+	}
+	if resp.Header.Get("Access-Control-Expose-Headers") != "X-Request-Id" {
+		t.Errorf("Expose-Headers = %q, want X-Request-Id", resp.Header.Get("Access-Control-Expose-Headers"))
+	}
+}
+
+func TestRegisterDuplicateEmailReturnsConflict(t *testing.T) {
+	t.Parallel()
+
+	server, s := newGateway(t)
+
+	s.useCase.EXPECT().
+		Register(gomock.Any(), command.RegisterIn{
+			Username: "oleg",
+			Email:    testEmail,
+			Password: "secret-password",
+		}).
+		Return(command.RegisterOut{}, userErrors.ErrUserAlreadyExists)
+
+	resp, err := server.Client().Post(
+		server.URL+"/v1/auth/register",
+		"application/json",
+		strings.NewReader(`{"username":"oleg","email":"`+testEmail+`","password":"secret-password"}`),
+	)
+	if err != nil {
+		t.Fatalf("register request: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("status = %d, want %d", resp.StatusCode, http.StatusConflict)
 	}
 }

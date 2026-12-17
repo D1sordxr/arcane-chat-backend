@@ -2,10 +2,12 @@ package command
 
 import (
 	"context"
+	"errors"
 
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/port"
+	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
 
@@ -37,10 +39,16 @@ func (c *Login) Handle(ctx context.Context, in LoginIn) (LoginOut, error) {
 
 	user, err := c.provider.ByEmail(ctx, email.String())
 	if err != nil {
+		if errors.Is(err, userErrors.ErrUserDoesNotExist) {
+			return LoginOut{}, userErrors.ErrInvalidCredentials
+		}
 		return LoginOut{}, err
 	}
 
 	if err = bcrypt.CompareHashAndPassword(user.Password, []byte(in.Password)); err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return LoginOut{}, userErrors.ErrInvalidCredentials
+		}
 		return LoginOut{}, err
 	}
 

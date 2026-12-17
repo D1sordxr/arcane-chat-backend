@@ -95,6 +95,7 @@ func run() error {
 		Addr:              ":" + cfg.HTTPServer.Port,
 		ReadHeaderTimeout: cfg.HTTPServer.Timeout,
 		IdleTimeout:       cfg.HTTPServer.IdleTimeout,
+		ShutdownTimeout:   cfg.HTTPServer.ShutdownTimeout,
 	}, wsTransport.NewMux(upgradeHandler))
 
 	app := pkgapp.New(

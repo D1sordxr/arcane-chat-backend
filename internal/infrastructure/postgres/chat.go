@@ -139,7 +139,8 @@ func (s *ChatStore) Previews(ctx context.Context, userID uuid.UUID) ([]entity.Ch
 			ORDER BY msg.id DESC
 			LIMIT 1
 		) m ON true
-		WHERE uc.user_id = $1`
+		WHERE uc.user_id = $1
+		ORDER BY COALESCE(m.created_at, c.created_at) DESC, c.id`
 
 	rows, err := s.executor.GetExecutor(ctx).Query(ctx, query, userID)
 	if err != nil {

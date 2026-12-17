@@ -8,11 +8,14 @@ import (
 	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/entity"
 	userErrors "github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/errors"
 	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/user/vo"
 )
+
+const uniqueViolationCode = "23505"
 
 type UserStore struct {
 	q exec.Querier
@@ -45,6 +48,10 @@ func (s *UserStore) Save(ctx context.Context, user entity.User) error {
 		user.CreatedAt,
 		user.UpdatedAt,
 	); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolationCode {
+			return fmt.Errorf("%s: %w", op, userErrors.ErrUserAlreadyExists)
+		}
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
@@ -93,11 +100,15 @@ func (s *UserStore) ByID(ctx context.Context, userID uuid.UUID) (entity.User, er
 		WHERE id = $1`
 
 	user, err := scanUser(s.q.GetExecutor(ctx).QueryRow(ctx, query, userID))
-	if err != nil {
-		return entity.User{}, fmt.Errorf("%s: %w", op, err)
-	}
 
-	return user, nil
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return entity.User{}, fmt.Errorf("%s: %w", op, userErrors.ErrUserDoesNotExist)
+	case err != nil:
+		return entity.User{}, fmt.Errorf("%s: %w", op, err)
+	default:
+		return user, nil
+	}
 }
 
 func (s *UserStore) ByEmail(ctx context.Context, email string) (entity.User, error) {

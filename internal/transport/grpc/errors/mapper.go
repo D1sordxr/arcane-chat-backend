@@ -35,12 +35,15 @@ func MapError(err error) error {
 		return status.Error(codes.DeadlineExceeded, "request timeout")
 	case errors.Is(err, userErrors.ErrUserDoesNotExist):
 		return status.Error(codes.NotFound, "user not found")
+	case errors.Is(err, userErrors.ErrUserAlreadyExists):
+		return status.Error(codes.AlreadyExists, "user already exists")
 	case errors.Is(err, userErrors.ErrNotAllUsersExist):
 		return status.Error(codes.NotFound, "some users do not exist")
 	case errors.Is(err, userErrors.ErrInvalidEmailFormat),
 		errors.Is(err, userErrors.ErrInvalidEmailLength):
 		return status.Error(codes.InvalidArgument, "invalid email")
-	case errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
+	case errors.Is(err, userErrors.ErrInvalidCredentials),
+		errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
 		return status.Error(codes.Unauthenticated, "invalid credentials")
 	case errors.Is(err, chatErrors.ErrChatAccessDenied):
 		return status.Error(codes.PermissionDenied, "chat access denied")

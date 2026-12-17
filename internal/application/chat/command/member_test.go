@@ -72,6 +72,7 @@ func TestCreateChatWritesMemberAddedOutboxForAllMembers(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := mocks.NewMockRepository(ctrl)
 	users := mocks.NewMockUserValidator(ctrl)
+	reader := mocks.NewMockPreviewReader(ctrl)
 	outbox := mocks.NewMockOutbox(ctrl)
 	tx := mocks.NewMockTxManager(ctrl)
 
@@ -102,7 +103,18 @@ func TestCreateChatWritesMemberAddedOutboxForAllMembers(t *testing.T) {
 			return nil
 		})
 
-	cmd := command.NewCreate(repo, users, outbox, tx)
+	reader.EXPECT().
+		BatchParticipants(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, chatIDs []uuid.UUID) (map[uuid.UUID][]entity.Participant, error) {
+			return map[uuid.UUID][]entity.Participant{
+				chatIDs[0]: {
+					{UserID: ownerID, Username: "alice"},
+					{UserID: memberID, Username: "bob"},
+				},
+			}, nil
+		})
+
+	cmd := command.NewCreate(repo, users, reader, outbox, tx)
 	out, err := cmd.Handle(context.Background(), command.CreateIn{
 		OwnerID:   ownerID,
 		Name:      "general",
@@ -116,5 +128,8 @@ func TestCreateChatWritesMemberAddedOutboxForAllMembers(t *testing.T) {
 	}
 	if !seenUsers[ownerID] || !seenUsers[memberID] {
 		t.Errorf("outbox events missing members: %v", seenUsers)
+	}
+	if len(out.Participants) != 2 {
+		t.Errorf("Participants len = %d, want 2", len(out.Participants))
 	}
 }

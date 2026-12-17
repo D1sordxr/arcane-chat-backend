@@ -17,6 +17,7 @@ import (
 type Create struct {
 	repo   port.Repository
 	users  port.UserValidator
+	reader port.PreviewReader
 	outbox port.Outbox
 	tx     port.TxManager
 }
@@ -24,10 +25,11 @@ type Create struct {
 func NewCreate(
 	repo port.Repository,
 	users port.UserValidator,
+	reader port.PreviewReader,
 	outbox port.Outbox,
 	tx port.TxManager,
 ) *Create {
-	return &Create{repo: repo, users: users, outbox: outbox, tx: tx}
+	return &Create{repo: repo, users: users, reader: reader, outbox: outbox, tx: tx}
 }
 
 type CreateIn struct {
@@ -37,8 +39,9 @@ type CreateIn struct {
 }
 
 type CreateOut struct {
-	ChatID uuid.UUID
-	Name   string
+	ChatID       uuid.UUID
+	Name         string
+	Participants []entity.Participant
 }
 
 func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
@@ -56,6 +59,7 @@ func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 	}
 
 	chatID := uuid.New()
+	var participants []entity.Participant
 
 	if err = c.tx.WithTransaction(ctx, func(txCtx context.Context) error {
 		if createErr := c.repo.Create(txCtx, chatID, in.Name); createErr != nil {
@@ -85,12 +89,20 @@ func (c *Create) Handle(ctx context.Context, in CreateIn) (CreateOut, error) {
 			}
 		}
 
+		if c.reader != nil {
+			byChat, readErr := c.reader.BatchParticipants(txCtx, []uuid.UUID{chatID})
+			if readErr != nil {
+				return readErr
+			}
+			participants = byChat[chatID]
+		}
+
 		return nil
 	}); err != nil {
 		return CreateOut{}, err
 	}
 
-	return CreateOut{ChatID: chatID, Name: in.Name}, nil
+	return CreateOut{ChatID: chatID, Name: in.Name, Participants: participants}, nil
 }
 
 func (c *Create) members(in CreateIn) ([]uuid.UUID, error) {

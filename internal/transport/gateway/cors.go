@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-var allowedHeaders = strings.Join([]string{"Content-Type", "Authorization"}, ", ")
+var allowedHeaders = strings.Join([]string{"Content-Type", "Authorization", requestIDHeader}, ", ")
 
 var allowedMethods = strings.Join([]string{
 	http.MethodGet,
@@ -24,6 +24,7 @@ func withCORS(next http.Handler, origins []string) http.Handler {
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
 			w.Header().Set("Access-Control-Allow-Headers", allowedHeaders)
 			w.Header().Set("Access-Control-Allow-Methods", allowedMethods)
+			w.Header().Set("Access-Control-Expose-Headers", requestIDHeader)
 			w.Header().Add("Vary", "Origin")
 		}
 

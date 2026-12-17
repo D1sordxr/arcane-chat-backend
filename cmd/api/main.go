@@ -107,6 +107,7 @@ func run() error {
 	messages := messageHandler.NewHandlerWithTracing(messageHandler.NewHandler(messageUseCase))
 
 	grpcLogger := interceptor.NewLogger(log)
+	grpcRecovery := interceptor.NewRecovery(log)
 	grpcErrors := interceptor.NewError(log)
 	auth := interceptor.NewAuth(
 		jwt.NewTokenParser(log, cfg.JWT.SecretKey),
@@ -116,7 +117,12 @@ func run() error {
 	grpcServer := grpcTransport.NewServer(
 		log,
 		cfg.GRPCServer,
-		[]grpc.UnaryServerInterceptor{grpcLogger.Unary(), grpcErrors.Unary(), auth.Unary()},
+		[]grpc.UnaryServerInterceptor{
+			grpcLogger.Unary(),
+			grpcRecovery.Unary(),
+			grpcErrors.Unary(),
+			auth.Unary(),
+		},
 		func(server grpc.ServiceRegistrar) { v1.RegisterUserServiceServer(server, users) },
 		func(server grpc.ServiceRegistrar) { v1.RegisterChatServiceServer(server, chats) },
 		func(server grpc.ServiceRegistrar) { v1.RegisterMessageServiceServer(server, messages) },

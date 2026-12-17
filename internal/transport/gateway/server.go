@@ -2,10 +2,10 @@ package gateway
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net/http"
 
+	"github.com/D1sordxr/packages/httpserver"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"google.golang.org/grpc"
 
@@ -21,11 +21,9 @@ type Options struct {
 }
 
 type Server struct {
-	log        *slog.Logger
-	conn       *grpc.ClientConn
-	mux        *runtime.ServeMux
-	server     *http.Server
-	registrars []Registrar
+	log     *slog.Logger
+	handler http.Handler
+	server  *httpserver.Server
 }
 
 func NewServer(
@@ -50,36 +48,32 @@ func NewServer(
 		}
 	}
 
+	handler := withLogging(withCORS(mux, opts.AllowedOrigins), log)
+
 	return &Server{
-		log:  log,
-		conn: conn,
-		mux:  mux,
-		server: &http.Server{
+		log:     log,
+		handler: handler,
+		server: httpserver.New(httpserver.Config{
 			Addr:              ":" + cfg.Port,
-			Handler:           withLogging(withCORS(mux, opts.AllowedOrigins), log),
 			ReadHeaderTimeout: cfg.Timeout,
 			ReadTimeout:       cfg.Timeout,
 			WriteTimeout:      cfg.Timeout,
 			IdleTimeout:       cfg.IdleTimeout,
-		},
-		registrars: registrars,
+			ShutdownTimeout:   cfg.ShutdownTimeout,
+		}, handler),
 	}, nil
 }
 
-func (s *Server) Start(_ context.Context) error {
-	s.log.Info("Starting HTTP gateway", "address", s.server.Addr)
+func (s *Server) Start(ctx context.Context) error {
+	s.log.Info("Starting HTTP gateway")
 
-	if err := s.server.ListenAndServe(); err != nil {
-		if errors.Is(err, http.ErrServerClosed) {
-			s.log.Info("HTTP gateway closed gracefully")
-
-			return nil
-		}
-
+	if err := s.server.Start(ctx); err != nil {
 		s.log.Error("HTTP gateway stopped with error", "error", err.Error())
 
 		return err
 	}
+
+	s.log.Info("HTTP gateway closed gracefully")
 
 	return nil
 }
@@ -99,7 +93,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 }
 
 func (s *Server) Handler() http.Handler {
-	return s.server.Handler
+	return s.handler
 }
 
 func health(w http.ResponseWriter, _ *http.Request, _ map[string]string) {

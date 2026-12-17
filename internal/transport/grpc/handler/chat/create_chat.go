@@ -6,6 +6,7 @@ import (
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/chat/command"
+	"github.com/D1sordxr/arcane-chat-backend/internal/domain/core/chat/entity"
 	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler"
 )
@@ -33,9 +34,10 @@ func (h *HandlerImpl) CreateChat(
 	}
 
 	return &v1.CreateChatResponse{
-		Chat: &v1.ChatPreview{
-			ChatId: out.ChatID.String(),
-			Name:   out.Name,
-		},
+		Chat: toProtoChatPreview(entity.ChatPreview{
+			ChatID:       out.ChatID,
+			Name:         out.Name,
+			Participants: out.Participants,
+		}),
 	}, nil
 }

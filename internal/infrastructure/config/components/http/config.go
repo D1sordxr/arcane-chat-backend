@@ -7,15 +7,17 @@ import (
 )
 
 type Config struct {
-	Port        string
-	Timeout     time.Duration
-	IdleTimeout time.Duration
+	Port            string
+	Timeout         time.Duration
+	IdleTimeout     time.Duration
+	ShutdownTimeout time.Duration
 }
 
 func NewConfig(l *env.Loader) Config {
 	return Config{
-		Port:        l.String("HTTP_PORT"),
-		Timeout:     l.DurationDefault("HTTP_TIMEOUT", 4*time.Second),
-		IdleTimeout: l.DurationDefault("HTTP_IDLE_TIMEOUT", 30*time.Second),
+		Port:            l.String("HTTP_PORT"),
+		Timeout:         l.DurationDefault("HTTP_TIMEOUT", 4*time.Second),
+		IdleTimeout:     l.DurationDefault("HTTP_IDLE_TIMEOUT", 30*time.Second),
+		ShutdownTimeout: l.DurationDefault("HTTP_SHUTDOWN_TIMEOUT", 10*time.Second),
 	}
 }
