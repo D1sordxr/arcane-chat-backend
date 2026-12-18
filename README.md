@@ -9,7 +9,7 @@
 ![MinIO](https://img.shields.io/badge/MinIO-C72E49?style=flat-square&logo=minio&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/kubeadm%20+%20Vault-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
 
-Part of the **Arcane Chat** ecosystem: **Backend** · [Contracts](https://github.com/D1sordxr/arcane-chat-contracts) · [Frontend](https://github.com/D1sordxr/arcane-chat-frontend) · Deploy (`arcane-chat-deploy`)
+Part of the **Arcane Chat** ecosystem: **Backend** · [Contracts](https://github.com/D1sordxr/arcane-chat-contracts) · [Frontend](https://github.com/D1sordxr/arcane-chat-frontend) · [Deploy](https://github.com/D1sordxr/arcane-chat-deploy)
 
 ## Architecture
 
