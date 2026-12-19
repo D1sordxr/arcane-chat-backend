@@ -16,9 +16,22 @@ type BatchProcessor interface {
 	ProcessBatch(ctx context.Context) (int, error)
 }
 
+type Notifier interface {
+	Listen(ctx context.Context) <-chan struct{}
+}
+
+type RelayOption func(*Relay)
+
+func WithNotifier(notifier Notifier) RelayOption {
+	return func(r *Relay) {
+		r.notifier = notifier
+	}
+}
+
 type Relay struct {
 	log          *slog.Logger
 	processor    BatchProcessor
+	notifier     Notifier
 	batchSize    int
 	pollInterval time.Duration
 	batchTimeout time.Duration
@@ -35,6 +48,7 @@ func NewRelay(
 	batchSize int,
 	pollInterval time.Duration,
 	batchTimeout time.Duration,
+	opts ...RelayOption,
 ) *Relay {
 	if batchSize <= 0 {
 		batchSize = defaultBatchSize
@@ -46,13 +60,20 @@ func NewRelay(
 		batchTimeout = defaultBatchTimeout
 	}
 
-	return &Relay{
+	r := &Relay{
 		log:          log,
 		processor:    processor,
 		batchSize:    batchSize,
 		pollInterval: pollInterval,
 		batchTimeout: batchTimeout,
 	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+
+	return r
 }
 
 func (r *Relay) Start(ctx context.Context) error {
@@ -77,7 +98,13 @@ func (r *Relay) Start(ctx context.Context) error {
 	r.log.Info("Starting outbox relay",
 		"batch_size", r.batchSize,
 		"poll_interval", r.pollInterval,
+		"listen_enabled", r.notifier != nil,
 	)
+
+	var wakeups <-chan struct{}
+	if r.notifier != nil {
+		wakeups = r.notifier.Listen(runCtx)
+	}
 
 	ticker := time.NewTicker(r.pollInterval)
 	defer ticker.Stop()
@@ -90,6 +117,12 @@ func (r *Relay) Start(ctx context.Context) error {
 			r.log.Info("Outbox relay stopped")
 			return nil
 		case <-ticker.C:
+			r.drain(runCtx)
+		case _, ok := <-wakeups:
+			if !ok {
+				wakeups = nil
+				continue
+			}
 			r.drain(runCtx)
 		}
 	}

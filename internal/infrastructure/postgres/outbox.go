@@ -3,12 +3,15 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"time"
 
 	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
 
 	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 )
+
+const OutboxNotifyChannel = "outbox_events"
 
 type OutboxStore struct {
 	executor exec.Executor
@@ -22,12 +25,16 @@ func (s *OutboxStore) Save(ctx context.Context, outbox domainOutbox.Outbox) erro
 	const op = "postgres.OutboxStore.Save"
 
 	const query = `
-		INSERT INTO outbox (
-			id,
-			entity_name,
-			status,
-			payload
-		) VALUES ($1, $2, $3, $4)`
+		WITH inserted AS (
+			INSERT INTO outbox (
+				id,
+				entity_name,
+				status,
+				payload
+			) VALUES ($1, $2, $3, $4)
+			RETURNING 1
+		)
+		SELECT pg_notify($5, '') FROM inserted`
 
 	if _, err := s.executor.GetExecutor(ctx).Exec(
 		ctx,
@@ -36,6 +43,7 @@ func (s *OutboxStore) Save(ctx context.Context, outbox domainOutbox.Outbox) erro
 		outbox.EntityName,
 		outbox.Status,
 		outbox.Payload,
+		OutboxNotifyChannel,
 	); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -121,4 +129,35 @@ func (s *OutboxStore) MarkProcessed(ctx context.Context, ids []uuid.UUID) error 
 	}
 
 	return nil
+}
+
+func (s *OutboxStore) DeleteProcessedOlderThan(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
+	const op = "postgres.OutboxStore.DeleteProcessedOlderThan"
+
+	if limit <= 0 {
+		return 0, nil
+	}
+
+	const query = `
+		DELETE FROM outbox
+		WHERE id IN (
+			SELECT id
+			FROM outbox
+			WHERE status = $1 AND updated_at < $2
+			ORDER BY updated_at ASC
+			LIMIT $3
+		)`
+
+	tag, err := s.executor.GetExecutor(ctx).Exec(
+		ctx,
+		query,
+		domainOutbox.StatusProcessed,
+		cutoff,
+		limit,
+	)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+
+	return tag.RowsAffected(), nil
 }

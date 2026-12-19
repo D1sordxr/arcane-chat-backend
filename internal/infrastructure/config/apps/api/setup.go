@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/D1sordxr/packages/log"
@@ -14,18 +15,20 @@ import (
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/logger"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/minio"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/postgres"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/ratelimit"
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/env"
 )
 
 type Config struct {
-	Env        apps.AppEnv
-	Log        log.Config
-	Storage    pkgpostgres.Config
-	MinIO      minio.Config
-	HTTPServer http.Config
-	GRPCServer grpcserver.Config
-	Cookie     cookie.Config
-	JWT        jwt.Config
+	Env           apps.AppEnv
+	Log           log.Config
+	Storage       pkgpostgres.Config
+	MinIO         minio.Config
+	HTTPServer    http.Config
+	GRPCServer    grpcserver.Config
+	Cookie        cookie.Config
+	JWT           jwt.Config
+	AuthRateLimit ratelimit.Config
 
 	AllowedOrigins []string
 }
@@ -34,13 +37,14 @@ func NewConfig() (*Config, error) {
 	l := env.NewLoader()
 
 	cfg := Config{
-		Log:        logger.NewConfig(l),
-		Storage:    postgres.NewConfig(l),
-		MinIO:      minio.NewConfig(l),
-		HTTPServer: http.NewConfig(l),
-		GRPCServer: grpcserver.NewConfig(l),
-		Cookie:     cookie.NewConfig(l),
-		JWT:        jwt.NewConfig(l),
+		Log:           logger.NewConfig(l),
+		Storage:       postgres.NewConfig(l),
+		MinIO:         minio.NewConfig(l),
+		HTTPServer:    http.NewConfig(l),
+		GRPCServer:    grpcserver.NewConfig(l),
+		Cookie:        cookie.NewConfig(l),
+		JWT:           jwt.NewConfig(l),
+		AuthRateLimit: ratelimit.NewAuthConfig(l),
 
 		AllowedOrigins: l.StringSliceDefault("HTTP_ALLOWED_ORIGINS", ",", []string{"http://localhost:3000"}),
 	}
@@ -57,6 +61,13 @@ func NewConfig() (*Config, error) {
 
 	if err := l.Err(); err != nil {
 		return nil, fmt.Errorf("api config: %w", err)
+	}
+
+	if cfg.AuthRateLimit.Requests < 0 {
+		return nil, errors.New("api config: AUTH_RATE_LIMIT_REQUESTS must be non-negative")
+	}
+	if cfg.AuthRateLimit.Requests > 0 && cfg.AuthRateLimit.Window <= 0 {
+		return nil, errors.New("api config: AUTH_RATE_LIMIT_WINDOW must be positive")
 	}
 
 	return &cfg, nil

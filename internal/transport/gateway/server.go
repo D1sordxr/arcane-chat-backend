@@ -11,6 +11,7 @@ import (
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/cookie"
 	httpCfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/http"
+	"github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/ratelimit"
 )
 
 type Registrar func(ctx context.Context, mux *runtime.ServeMux, conn *grpc.ClientConn) error
@@ -18,6 +19,7 @@ type Registrar func(ctx context.Context, mux *runtime.ServeMux, conn *grpc.Clien
 type Options struct {
 	AllowedOrigins []string
 	Cookie         cookie.Config
+	AuthRateLimit  ratelimit.Config
 }
 
 type Server struct {
@@ -48,7 +50,11 @@ func NewServer(
 		}
 	}
 
-	handler := withLogging(withCORS(mux, opts.AllowedOrigins), log)
+	var handler http.Handler = mux
+	if opts.AuthRateLimit.Enabled() {
+		handler = withAuthRateLimit(handler, opts.AuthRateLimit, log)
+	}
+	handler = withLogging(withCORS(handler, opts.AllowedOrigins), log)
 
 	return &Server{
 		log:     log,

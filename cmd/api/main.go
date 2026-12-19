@@ -153,6 +153,7 @@ func run() error {
 		gateway.Options{
 			AllowedOrigins: cfg.AllowedOrigins,
 			Cookie:         cfg.Cookie,
+			AuthRateLimit:  cfg.AuthRateLimit,
 		},
 		conn,
 		v1.RegisterUserServiceHandler,

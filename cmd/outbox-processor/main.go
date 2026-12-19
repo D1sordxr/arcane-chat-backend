@@ -59,28 +59,43 @@ func run() error {
 	dbExec := exec.NewExecutor(pool)
 	txManager := tx.NewManager(dbExec)
 
+	outboxStore := postgres.NewOutboxStore(dbExec)
 	publisher := stream.NewOutboxPublisher(redisClient, cfg.Stream.Name, cfg.Stream.MaxLen)
 	processor := outboxApp.NewProcessor(
-		postgres.NewOutboxStore(dbExec),
+		outboxStore,
 		txManager,
 		publisher,
 		[]domainOutbox.EntityName{domainOutbox.EntityMessage, domainOutbox.EntityChatMemberAdded},
 		cfg.BatchSize,
 	)
+	listener := postgres.NewOutboxListener(pool, log, postgres.OutboxNotifyChannel)
 	relay := outboxApp.NewRelay(
 		log,
 		processor,
 		cfg.BatchSize,
 		cfg.PollInterval,
 		cfg.BatchTimeout,
+		outboxApp.WithNotifier(listener),
 	)
 
-	app := pkgapp.New(
-		log,
+	components := []pkgapp.Component{
 		pkgpostgres.NewPoolComponent(pool, log, 0),
 		pkgredis.NewClientComponent(redisClient, log, 0),
 		relay,
-	)
+	}
+	if cfg.CleanupRetention > 0 {
+		cleaner := outboxApp.NewCleaner(
+			log,
+			outboxStore,
+			cfg.CleanupRetention,
+			cfg.CleanupInterval,
+			cfg.CleanupBatchSize,
+			cfg.BatchTimeout,
+		)
+		components = append(components, cleaner)
+	}
+
+	app := pkgapp.New(log, components...)
 
 	if err = app.Run(ctx); err != nil {
 		log.Error("App exited with error", "error", err.Error())

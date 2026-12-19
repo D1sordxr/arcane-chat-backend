@@ -43,6 +43,15 @@ func TestNewConfigDefaults(t *testing.T) {
 	if cfg.BatchTimeout != 10*time.Second {
 		t.Errorf("BatchTimeout = %v, want 10s", cfg.BatchTimeout)
 	}
+	if cfg.CleanupRetention != 24*time.Hour {
+		t.Errorf("CleanupRetention = %v, want 24h", cfg.CleanupRetention)
+	}
+	if cfg.CleanupInterval != time.Hour {
+		t.Errorf("CleanupInterval = %v, want 1h", cfg.CleanupInterval)
+	}
+	if cfg.CleanupBatchSize != 1000 {
+		t.Errorf("CleanupBatchSize = %d, want 1000", cfg.CleanupBatchSize)
+	}
 }
 
 func TestNewConfigRejectsNonPositiveSettings(t *testing.T) {
@@ -55,6 +64,9 @@ func TestNewConfigRejectsNonPositiveSettings(t *testing.T) {
 		{name: "batch_size", key: "OUTBOX_BATCH_SIZE", val: "-1"},
 		{name: "poll_interval", key: "OUTBOX_POLL_INTERVAL", val: "0s"},
 		{name: "batch_timeout", key: "OUTBOX_BATCH_TIMEOUT", val: "-5s"},
+		{name: "cleanup_retention", key: "OUTBOX_CLEANUP_RETENTION", val: "-1h"},
+		{name: "cleanup_interval", key: "OUTBOX_CLEANUP_INTERVAL", val: "0s"},
+		{name: "cleanup_batch_size", key: "OUTBOX_CLEANUP_BATCH_SIZE", val: "0"},
 	}
 
 	for _, tc := range cases {

@@ -179,3 +179,118 @@ func TestRelayShutdownBeforeStart(t *testing.T) {
 		t.Errorf("ProcessBatch calls = %d, want 0", got)
 	}
 }
+
+type stubNotifier struct {
+	ch chan struct{}
+}
+
+func (s *stubNotifier) Listen(context.Context) <-chan struct{} {
+	return s.ch
+}
+
+func TestRelayDrainsImmediatelyOnNotifierSignal(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	initialDone := make(chan struct{})
+	notifiedDone := make(chan struct{})
+
+	proc := &stubBatchProcessor{
+		fn: func(context.Context) (int, error) {
+			switch calls.Add(1) {
+			case 1:
+				close(initialDone)
+				return 0, nil
+			case 2:
+				close(notifiedDone)
+				return 1, nil
+			default:
+				return 0, nil
+			}
+		},
+	}
+
+	notifier := &stubNotifier{ch: make(chan struct{}, 1)}
+	relay := outbox.NewRelay(
+		discardLogger(),
+		proc,
+		10,
+		time.Hour,
+		time.Second,
+		outbox.WithNotifier(notifier),
+	)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- relay.Start(ctx)
+	}()
+
+	select {
+	case <-initialDone:
+	case <-time.After(time.Second):
+		cancel()
+		t.Fatal("timed out waiting for initial drain")
+	}
+
+	notifier.ch <- struct{}{}
+
+	select {
+	case <-notifiedDone:
+	case <-time.After(time.Second):
+		cancel()
+		t.Fatal("timed out waiting for notifier-triggered drain")
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("Start() err = %v, want nil", err)
+	}
+}
+
+func TestRelayFallsBackToTickerWhenNotifierCloses(t *testing.T) {
+	t.Parallel()
+
+	var calls atomic.Int32
+	polled := make(chan struct{})
+
+	proc := &stubBatchProcessor{
+		fn: func(context.Context) (int, error) {
+			if calls.Add(1) == 2 {
+				close(polled)
+			}
+			return 0, nil
+		},
+	}
+
+	ch := make(chan struct{})
+	close(ch)
+	notifier := &stubNotifier{ch: ch}
+
+	relay := outbox.NewRelay(
+		discardLogger(),
+		proc,
+		10,
+		15*time.Millisecond,
+		time.Second,
+		outbox.WithNotifier(notifier),
+	)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		done <- relay.Start(ctx)
+	}()
+
+	select {
+	case <-polled:
+	case <-time.After(time.Second):
+		cancel()
+		t.Fatal("timed out waiting for ticker fallback after notifier closed")
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("Start() err = %v, want nil", err)
+	}
+}
