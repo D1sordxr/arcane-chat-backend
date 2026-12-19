@@ -1,3 +1,5 @@
+local.env
+
 /api
 /ws-server
 /outbox-processor

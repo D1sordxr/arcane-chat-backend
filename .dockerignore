@@ -10,6 +10,7 @@ coverage.*
 go.work
 go.work.sum
 local.env
+local.env.example
 *.env
 /bin/
 /minio/
@@ -19,4 +20,5 @@ local.env
 /migrate
 CLAUDE.md
 README.md
+README.ru.md
 LICENSE

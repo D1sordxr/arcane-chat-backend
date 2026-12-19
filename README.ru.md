@@ -85,12 +85,12 @@ make install-tools     # установка gowrap, mockgen, ifacemaker в ./bin
 make generate          # перегенерация моков, интерфейсов и tracing-обёрток
 ```
 
-Конфигурация читается строго из переменных окружения. Локально `make run` и `make run-ws-server` подгружают `local.env` (тестовые значения по умолчанию). В кластере те же переменные приходят из `ConfigMap` и Kubernetes `Secret`, синхронизируемых из Vault через External Secrets Operator.
+Конфигурация читается строго из переменных окружения. Для локального запуска скопируйте шаблон (`cp local.env.example local.env`, файл в `.gitignore`); `make run` и `make run-ws-server` подгружают `local.env` (тестовые значения по умолчанию). В кластере те же переменные приходят из `ConfigMap` и Kubernetes `Secret`, синхронизируемых из Vault через External Secrets Operator.
 
 ## Контейнеры и CI
 
 - **[Dockerfile](Dockerfile):** multi-stage сборка (`golang:1.27-alpine` → `scratch`, `CGO_ENABLED=0`, `USER 65532:65532`), общая для всех четырёх бинарей через `--build-arg SERVICE=<name>`. Отладка в Kubernetes — через `kubectl debug`, без shell.
-- **[images.yml](.github/workflows/images.yml):** запускается на push в `main`, теги `v*` и вручную (`workflow_dispatch`). Собирает и пушит `linux/amd64`-образы в приватный `ghcr.io` с тегами `sha-<7>`, `<semver>` и `latest` (для `main`):
+- **[images.yml](.github/workflows/images.yml):** запускается на push в `main` (игнорируя коммиты только с `*.md`), теги `v*` и вручную (`workflow_dispatch`). Собирает и пушит `linux/amd64`-образы в приватный `ghcr.io` с тегами `sha-<7>`, `<semver>` и `latest` (для `main`):
   - `ghcr.io/d1sordxr/arcane-chat-api`
   - `ghcr.io/d1sordxr/arcane-chat-ws-server`
   - `ghcr.io/d1sordxr/arcane-chat-outbox-processor`

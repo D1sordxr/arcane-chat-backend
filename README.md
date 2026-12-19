@@ -85,12 +85,12 @@ make install-tools     # install gowrap, mockgen, ifacemaker into ./bin
 make generate          # regenerate mocks, interfaces, and tracing wrappers
 ```
 
-Configuration is read strictly from environment variables. For local runs, `make run` and `make run-ws-server` source `local.env` (dummy dev defaults). In the cluster, the same variables come from `ConfigMap`s and Kubernetes `Secret`s synced from Vault by External Secrets Operator.
+Configuration is read strictly from environment variables. For local runs, copy the template (`cp local.env.example local.env`, gitignored); `make run` and `make run-ws-server` source `local.env` (dummy dev defaults). In the cluster, the same variables come from `ConfigMap`s and Kubernetes `Secret`s synced from Vault by External Secrets Operator.
 
 ## Containers & CI
 
 - **[Dockerfile](Dockerfile):** multi-stage build (`golang:1.27-alpine` → `scratch`, `CGO_ENABLED=0`, `USER 65532:65532`) shared across all four binaries via `--build-arg SERVICE=<name>`. Debug in Kubernetes with `kubectl debug` rather than a shell.
-- **[images.yml](.github/workflows/images.yml):** runs on pushes to `main`, `v*` tags, and manual dispatch. Builds and pushes `linux/amd64` images to private `ghcr.io` with tags `sha-<7>`, `<semver>`, and `latest` (on `main`):
+- **[images.yml](.github/workflows/images.yml):** runs on pushes to `main` (ignoring `*.md`-only changes), `v*` tags, and manual dispatch. Builds and pushes `linux/amd64` images to private `ghcr.io` with tags `sha-<7>`, `<semver>`, and `latest` (on `main`):
   - `ghcr.io/d1sordxr/arcane-chat-api`
   - `ghcr.io/d1sordxr/arcane-chat-ws-server`
   - `ghcr.io/d1sordxr/arcane-chat-outbox-processor`
