@@ -1,0 +1,144 @@
+# Arcane Chat — Backend
+
+[English](README.md) · Русский
+
+> Real-time бэкенд **Arcane Chat** на Go: gRPC API с HTTP-шлюзом из единого контракта, stateless-слой WebSocket с записью через API, Transactional Outbox с ретрансляцией в Redis Streams и fan-out доставкой в каждую реплику WebSocket.
+
+![Go](https://img.shields.io/badge/Go%201.27-00ADD8?style=flat-square&logo=go&logoColor=white)
+![gRPC](https://img.shields.io/badge/gRPC%20+%20Gateway-244c5a?style=flat-square&logo=grpc&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis%20Streams-DC382D?style=flat-square&logo=redis&logoColor=white)
+![MinIO](https://img.shields.io/badge/MinIO-C72E49?style=flat-square&logo=minio&logoColor=white)
+![Docker](https://img.shields.io/badge/scratch%20%7C%20GHCR-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+Часть экосистемы **Arcane Chat**: [Cluster](https://github.com/D1sordxr/arcane-cluster) · [Contracts](https://github.com/D1sordxr/arcane-chat-contracts) · **Backend** · [Frontend](https://github.com/D1sordxr/arcane-chat-frontend) · [Deploy](https://github.com/D1sordxr/arcane-chat-deploy)
+
+## Архитектура
+
+```mermaid
+flowchart LR
+    B[Браузер] -- "REST + cookie" --> GW["api: HTTP gateway"]
+    B <-- WebSocket --> WS["ws-server × N"]
+
+    GW -- gRPC --> API["api: gRPC"]
+    WS -- "gRPC SendMessage" --> API
+
+    API -- "сообщение + строка outbox<br/>в одной транзакции" --> PG[(PostgreSQL)]
+    API -- "presigned PUT" --> S3[(MinIO)]
+
+    PG -- outbox --> OP[outbox-processor]
+    OP -- XADD --> RS[(Redis Stream)]
+    RS -- "каждая реплика читает<br/>все записи" --> WS
+```
+
+1. Клиент отправляет сообщение по WebSocket (`GET /ws`). `ws-server` не держит бизнес-логику: он вызывает `api` по gRPC — тот же RPC `SendMessage`, что и HTTP-шлюз.
+2. `api` валидирует запрос, проверяет участие в чате и записывает сообщение вместе со строкой outbox в одной транзакции PostgreSQL. Двойной записи нет: сообщение сохраняется тогда и только тогда, когда сохранено его событие.
+3. `outbox-processor` вычитывает outbox батчами (по умолчанию `100` строк, интервал `200ms`) и отправляет события в Redis Stream `chat:events` (`MAXLEN ~ 10000`) через pipelined `XADD` и батчевый `UPDATE`.
+4. Каждая реплика `ws-server` читает весь поток и доставляет каждое сообщение подключённым к ней участникам. Сообщение, пришедшее в реплику A, дойдёт до клиента на реплике B — sticky sessions на Gateway не нужны.
+
+Контракт API живёт в [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts) (`v0.2.0`): `.proto`-файлы с аннотациями `google.api.http` и правилами `protovalidate`, из которых генерируются gRPC-сервер, REST-слой `grpc-gateway` и OpenAPI v2 (в [arcane-chat-frontend](https://github.com/D1sordxr/arcane-chat-frontend) сейчас используются вручную описанные TypeScript-типы).
+
+## Ключевые решения
+
+- **Один контракт — два транспорта.** `api` обслуживает gRPC, а шлюз — отдельный HTTP-сервер перед ним. Браузеры ходят по REST с `HttpOnly`, `SameSite=Lax` cookie (`jwt`, в проде с `AUTH_COOKIE_SECURE`), которую шлюз преобразует в метаданные `authorization`; `Login` и `Logout` выставляют и очищают cookie.
+- **Идентичность только из токена.** Ни один записывающий запрос не передаёт `user_id`.
+- **Идемпотентная отправка.** И `SendMessage`, и `SendVoiceMessage` требуют клиентский UUID `idempotency_key`, защищённый частичным уникальным индексом `(user_id, idempotency_key)`, — повторы не создают дубликатов.
+- **Голосовые без проксирования байтов.** `CreateVoiceUpload` выдаёт presigned `PUT` URL (TTL 15 минут, бакет `voices`) и ключ объекта; браузер загружает файл напрямую в MinIO, а `SendVoiceMessage` передаёт ключ.
+- **Fan-out вместо балансировки.** Поток Redis читает каждая реплика `ws-server`, а не одна consumer group, которая делила бы сообщения между репликами.
+- **Курсорная пагинация** по курсору `int64`, без offset.
+- **Ошибки как gRPC-статусы.** Доменные ошибки маппятся в коды в одном интерсепторе; ошибки валидации возвращают `BadRequest` с нарушениями по полям, которые шлюз сериализует в JSON.
+- **Корреляция запросов.** Шлюз принимает или генерирует `X-Request-Id`, пробрасывает его в метаданные gRPC и возвращает в ответе — логи HTTP и gRPC одного запроса связаны общим ID.
+- **Общая инфраструктурная библиотека.** Логирование, раннер приложений, хелперы PostgreSQL, Redis и HTTP-сервера вынесены в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v0.4.0`).
+
+## Сервисы
+
+| Бинарь | Зона ответственности | Порты и health-чек |
+|---|---|---|
+| [cmd/api](cmd/api) | gRPC-сервер и HTTP-шлюз `grpc-gateway` | HTTP `HTTP_PORT` (`:8080`, `GET /healthz`), gRPC `GRPC_PORT` (`:9090`) |
+| [cmd/ws-server](cmd/ws-server) | WebSocket: реестр клиентов, запись по gRPC, fan-out из стрима | HTTP `HTTP_PORT` (`:8081`, `GET /ws`, `GET /healthz`) |
+| [cmd/outbox-processor](cmd/outbox-processor) | Ретрансляция transactional outbox в Redis Streams | фоновый воркер (без HTTP/gRPC-сервера) |
+| [cmd/migrate](cmd/migrate) | SQL-миграции `goose`, запускаются как Kubernetes Job перед сервисами | разовый CLI |
+
+## Состояние
+
+| Часть | Состояние |
+|---|---|
+| `api`: gRPC-сервисы, HTTP-шлюз, cookie-авторизация, `protovalidate`, маппинг ошибок, `X-Request-Id`, `/healthz` | готово |
+| Схема и миграции (`20260908170300_rewrite_schema`, `20261217043000_add_message_idempotency_key`) | готово |
+| `ws-server`: WebSocket на `net/http`, проверка `Origin` и cookie, gRPC-клиент к `api`, fan-out Redis Streams | готово |
+| `outbox-processor`: drain loop, батчевый `UPDATE`, pipelined `XADD` | готово (далее: пробуждение через `LISTEN/NOTIFY` и очистка обработанных строк) |
+| Общая инфраструктура в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v0.4.0`) | готово (`app`, `log`, `postgres`, `redis`, `httpserver`) |
+| Контейнеры (`FROM scratch`, uid `65532`) и публикация в приватный `ghcr.io` | готово ([images.yml](.github/workflows/images.yml)) |
+| Голосовые сообщения (отдельный публичный endpoint MinIO для подписи presigned `PUT` на `:8443`) | следующий этап (RPC `CreateVoiceUpload` / `SendVoiceMessage` есть; сейчас подпись идёт через `MINIO_ENDPOINT`) |
+
+## Запуск
+
+`docker-compose` нет. В Kubernetes кластер поднимается из [arcane-cluster](https://github.com/D1sordxr/arcane-cluster), а PostgreSQL, Redis, MinIO и секреты из Vault разворачиваются из [arcane-chat-deploy](https://github.com/D1sordxr/arcane-chat-deploy).
+
+```bash
+make run               # api с local.env: HTTP-шлюз :8080, gRPC :9090
+make run-ws-server     # ws-server на :8081
+make images            # локальная сборка arcane-chat/<service>:<IMAGE_TAG> (по умолчанию dev)
+make check             # build-go, vet, test (-race -shuffle=on), lint (golangci-lint)
+make test-integration  # Postgres + Redis на testcontainers + полный E2E-сценарий
+make install-tools     # установка gowrap, mockgen, ifacemaker в ./bin
+make generate          # перегенерация моков, интерфейсов и tracing-обёрток
+```
+
+Конфигурация читается строго из переменных окружения. Локально `make run` и `make run-ws-server` подгружают `local.env` (тестовые значения по умолчанию). В кластере те же переменные приходят из `ConfigMap` и Kubernetes `Secret`, синхронизируемых из Vault через External Secrets Operator.
+
+## Контейнеры и CI
+
+- **[Dockerfile](Dockerfile):** multi-stage сборка (`golang:1.27-alpine` → `scratch`, `CGO_ENABLED=0`, `USER 65532:65532`), общая для всех четырёх бинарей через `--build-arg SERVICE=<name>`. Отладка в Kubernetes — через `kubectl debug`, без shell.
+- **[images.yml](.github/workflows/images.yml):** запускается на push в `main`, теги `v*` и вручную (`workflow_dispatch`). Собирает и пушит `linux/amd64`-образы в приватный `ghcr.io` с тегами `sha-<7>`, `<semver>` и `latest` (для `main`):
+  - `ghcr.io/d1sordxr/arcane-chat-api`
+  - `ghcr.io/d1sordxr/arcane-chat-ws-server`
+  - `ghcr.io/d1sordxr/arcane-chat-outbox-processor`
+  - `ghcr.io/d1sordxr/arcane-chat-migrate`
+- **[ci.yml](.github/workflows/ci.yml):** запускает `Build & Test` (проверка `go mod tidy`, `build`, `vet`, тесты `-race -shuffle=on` с покрытием), `Lint` (`gofmt`, `golangci-lint v2.16.0`) и `Integration` (`-tags=integration` на testcontainers).
+
+## Поверхность REST
+
+| Метод | Путь | RPC |
+|---|---|---|
+| `POST` | `/v1/auth/register` | `UserService.Register` |
+| `POST` | `/v1/auth/login` | `UserService.Login` — выставляет auth-cookie |
+| `POST` | `/v1/auth/logout` | `UserService.Logout` — очищает auth-cookie |
+| `GET` | `/v1/auth/me` | `UserService.GetCurrentUser` |
+| `GET` | `/v1/users` | `UserService.ListUsers` |
+| `POST` | `/v1/chats` | `ChatService.CreateChat` |
+| `GET` | `/v1/chats` | `ChatService.ListChatPreviews` |
+| `POST` | `/v1/chats/{chat_id}/members` | `ChatService.AddMember` |
+| `POST` | `/v1/chats/{chat_id}/messages` | `MessageService.SendMessage` |
+| `GET` | `/v1/chats/{chat_id}/messages` | `MessageService.ListMessages` |
+| `POST` | `/v1/chats/{chat_id}/voice-uploads` | `MessageService.CreateVoiceUpload` |
+| `POST` | `/v1/chats/{chat_id}/voice-messages` | `MessageService.SendVoiceMessage` |
+
+`UserService.ListUserChatIds` не имеет HTTP-маппинга: это внутренний gRPC-вызов из `ws-server`.
+
+## Структура проекта
+
+```text
+.github/workflows/     # ci.yml (сборка/линт/интеграция) и images.yml (GHCR)
+cmd/                   # точки входа: api, ws-server, outbox-processor, migrate
+internal/
+  domain/              # сущности, value objects, доменные ошибки (user, chat, message, outbox)
+  application/         # use cases: user, chat, message, outbox
+  infrastructure/      # apiclient, audio, config, jwt, minio, postgres, redis, ws
+  pkg/validate/        # хелперы protovalidate
+  transport/
+    grpc/              # хендлеры, интерсепторы, маппинг ошибок
+    gateway/           # HTTP-сервер grpc-gateway: cookie-авторизация, CORS, логи, /healthz
+    ws/                # WebSocket-сервер net/http: cookie, проверка Origin, gRPC-запись, fan-out, /healthz
+migrations/            # встроенные SQL-миграции goose
+pkg/gowrap/            # шаблон tracing-обёрток
+tests/integration/     # интеграционные тесты PostgreSQL, Redis Stream и E2E (testcontainers)
+```
+
+## Технологии
+
+Go 1.27 · gRPC · grpc-gateway v2 · protovalidate · gorilla/websocket · pgx v5 · go-redis v9 · MinIO Go v7 · goose v3 · log/slog · testcontainers-go · [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts) · [D1sordxr/packages](https://github.com/D1sordxr/packages)
+
+## Лицензия
+
+MIT, см. [LICENSE](LICENSE).
