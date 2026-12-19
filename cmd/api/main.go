@@ -67,6 +67,13 @@ func run() error {
 		return err
 	}
 
+	minioSigner, err := minio.NewSigner(cfg.MinIO)
+	if err != nil {
+		pool.Close()
+		log.Error("Failed to create minio signer", "error", err.Error())
+		return err
+	}
+
 	dbExec := exec.NewExecutor(pool)
 	txManager := tx.NewManager(dbExec)
 
@@ -97,7 +104,7 @@ func run() error {
 		messageStore,
 		outboxStore,
 		messageStore,
-		minio.NewUploadService(minioConn.Client, minio.BucketVoices),
+		minio.NewUploadService(minioSigner, minio.BucketVoices),
 		chatStore,
 		txManager,
 	))
