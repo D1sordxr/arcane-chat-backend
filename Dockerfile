@@ -5,12 +5,13 @@ RUN apk add --no-cache ca-certificates
 WORKDIR /src
 
 COPY go.mod go.sum ./
-RUN go mod download
+RUN GOWORK=off go mod download
 
 COPY . .
 
 ARG SERVICE
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/service ./cmd/${SERVICE}
+ARG TARGETARCH=amd64
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} GOWORK=off go build -trimpath -ldflags="-s -w" -o /out/service ./cmd/${SERVICE}
 
 FROM scratch
 
