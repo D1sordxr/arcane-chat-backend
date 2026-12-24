@@ -40,7 +40,7 @@ flowchart LR
 
 ## Ключевые решения
 
-- **Один контракт — два транспорта.** `api` обслуживает gRPC, а шлюз — отдельный HTTP-сервер перед ним. Браузеры ходят по REST с `HttpOnly`, `SameSite=Lax` cookie (`jwt`, в проде с `AUTH_COOKIE_SECURE`), которую шлюз преобразует в метаданные `authorization`; `Login` и `Logout` выставляют и очищают cookie. `AUTH_COOKIE_TTL` задаёт срок жизни и cookie, и JWT, поэтому они истекают одновременно.
+- **Один контракт — два транспорта.** `api` обслуживает gRPC, а шлюз — отдельный HTTP-сервер перед ним. Браузеры ходят по REST с `HttpOnly`, `SameSite=Lax` cookie (`jwt`, в проде с `AUTH_COOKIE_SECURE`), которую шлюз преобразует в метаданные `authorization`; `Login` и `Logout` выставляют и очищают cookie. `AUTH_COOKIE_TTL` задаёт срок жизни и cookie, и JWT, поэтому они истекают одновременно. По истечении JWT `ws-server` отправляет кадр `unauthorized` и закрывает открытый сокет.
 - **Rate limiting на авторизацию.** In-memory per-IP token bucket защищает `POST /v1/auth/login` и `POST /v1/auth/register` (`AUTH_RATE_LIMIT_REQUESTS=10`, `AUTH_RATE_LIMIT_WINDOW=1m`, `AUTH_RATE_LIMIT_TRUST_PROXY=false`, лимит `10000` записей). При превышении возвращается `429 Too Many Requests` с `Retry-After` и сохранёнными заголовками CORS и `X-Request-Id`.
 - **Идентичность только из токена.** Ни один записывающий запрос не передаёт `user_id`.
 - **Идемпотентная отправка.** И `SendMessage`, и `SendVoiceMessage` требуют клиентский UUID `idempotency_key`, защищённый частичным уникальным индексом `(user_id, idempotency_key)`, — повторы не создают дубликатов.

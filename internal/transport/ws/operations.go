@@ -70,7 +70,7 @@ func (h *OperationHandler) handleSendMessage(
 				"conn_id", session.ConnID.String(),
 				"user_id", session.UserID,
 			)
-			return chathub.ErrorResponse(req.ID, chathub.OpSendMessage, "unauthorized"), true
+			return chathub.ErrorResponse(req.ID, chathub.OpSendMessage, chathub.UnauthorizedMessage), true
 		}
 
 		h.log.Warn("SendMessage RPC failed",

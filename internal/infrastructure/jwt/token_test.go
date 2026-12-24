@@ -77,3 +77,38 @@ func TestTokenExpiresWithConfiguredTTL(t *testing.T) {
 		t.Fatalf("Parse err = %v, want %v", err, jwtlib.ErrTokenExpired)
 	}
 }
+
+func TestTokenParserExpiresAt(t *testing.T) {
+	t.Parallel()
+
+	const secret = "test-secret"
+	parser := jwt.NewTokenParser(slog.New(slog.DiscardHandler), secret)
+
+	before := time.Now().Truncate(time.Second)
+	token, err := jwt.NewTokenCreator(secret, time.Hour).Do(domainUser.User{
+		UserID: uuid.New(),
+		Email:  domainUser.Email("dave@example.com"),
+	})
+	if err != nil {
+		t.Fatalf("Do() err = %v", err)
+	}
+
+	got, err := parser.ExpiresAt(domainUser.JWTToken(token))
+	if err != nil {
+		t.Fatalf("ExpiresAt() err = %v", err)
+	}
+	if got.Before(before.Add(time.Hour)) || got.After(time.Now().Add(time.Hour)) {
+		t.Errorf("ExpiresAt() = %v, want about one hour from now", got)
+	}
+
+	withoutExp, err := jwtlib.NewWithClaims(jwtlib.SigningMethodHS256, jwtlib.MapClaims{
+		"uid":   uuid.NewString(),
+		"email": "dave@example.com",
+	}).SignedString([]byte(secret))
+	if err != nil {
+		t.Fatalf("sign token: %v", err)
+	}
+	if _, err = parser.ExpiresAt(domainUser.JWTToken(withoutExp)); err == nil {
+		t.Fatal("ExpiresAt() err = nil for token without exp")
+	}
+}

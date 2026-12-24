@@ -27,6 +27,7 @@ const (
 
 type TokenParser interface {
 	Do(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error)
+	ExpiresAt(token domainUser.JWTToken) (time.Time, error)
 }
 
 type UserChatsProvider interface {
@@ -129,6 +130,12 @@ func (h *UpgradeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	expiresAt, err := h.parser.ExpiresAt(domainUser.JWTToken(token))
+	if err != nil {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
 	chatCtx, cancel := context.WithTimeout(r.Context(), h.grpcTimeout)
 	chatIDs, err := h.chats.ListUserChatIDs(chatCtx, token, userID)
 	cancel()
@@ -154,6 +161,9 @@ func (h *UpgradeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	connOptions := h.connOptions
+	connOptions.ExpiresAt = expiresAt
+
 	conn := chathub.NewConn(
 		h.log,
 		socket,
@@ -161,7 +171,7 @@ func (h *UpgradeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		token,
 		chatIDs,
 		h.opHandler,
-		h.connOptions,
+		connOptions,
 	)
 
 	if !h.hub.ServeConn(conn) {

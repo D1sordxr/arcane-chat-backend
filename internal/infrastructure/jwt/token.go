@@ -55,19 +55,9 @@ func NewTokenParser(log *slog.Logger, secretKey string) *TokenParser {
 }
 
 func (p *TokenParser) Do(tokenStr domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
-	token, err := jwtlib.Parse(string(tokenStr), func(token *jwtlib.Token) (any, error) {
-		if _, ok := token.Method.(*jwtlib.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return []byte(p.secretKey), nil
-	})
+	claims, err := p.parse(tokenStr)
 	if err != nil {
-		return "", "", fmt.Errorf("failed to parse token: %w", err)
-	}
-
-	claims, ok := token.Claims.(jwtlib.MapClaims)
-	if !ok {
-		return "", "", errors.New("invalid token claims format")
+		return "", "", err
 	}
 
 	id, ok := claims[idClaim].(string)
@@ -83,4 +73,40 @@ func (p *TokenParser) Do(tokenStr domainUser.JWTToken) (domainUser.IDClaims, dom
 	p.log.Debug("JWT claims parsed", "id", id)
 
 	return domainUser.IDClaims(id), domainUser.EmailClaims(email), nil
+}
+
+func (p *TokenParser) ExpiresAt(tokenStr domainUser.JWTToken) (time.Time, error) {
+	claims, err := p.parse(tokenStr)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	expiresAt, err := claims.GetExpirationTime()
+	if err != nil {
+		return time.Time{}, fmt.Errorf("failed to read exp claim: %w", err)
+	}
+	if expiresAt == nil {
+		return time.Time{}, errors.New("exp claim missing")
+	}
+
+	return expiresAt.Time, nil
+}
+
+func (p *TokenParser) parse(tokenStr domainUser.JWTToken) (jwtlib.MapClaims, error) {
+	token, err := jwtlib.Parse(string(tokenStr), func(token *jwtlib.Token) (any, error) {
+		if _, ok := token.Method.(*jwtlib.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte(p.secretKey), nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse token: %w", err)
+	}
+
+	claims, ok := token.Claims.(jwtlib.MapClaims)
+	if !ok {
+		return nil, errors.New("invalid token claims format")
+	}
+
+	return claims, nil
 }

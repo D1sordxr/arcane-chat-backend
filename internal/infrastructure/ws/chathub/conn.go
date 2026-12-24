@@ -28,6 +28,7 @@ type ConnOptions struct {
 	MaxMessageSize int64
 	SendBuffer     int
 	OpTimeout      time.Duration
+	ExpiresAt      time.Time
 }
 
 func (o ConnOptions) withDefaults() ConnOptions {
@@ -259,10 +260,21 @@ func (c *Conn) writePump() {
 		c.closeSocket()
 	}()
 
+	var expired <-chan time.Time
+	if !c.opts.ExpiresAt.IsZero() {
+		timer := time.NewTimer(time.Until(c.opts.ExpiresAt))
+		defer timer.Stop()
+		expired = timer.C
+	}
+
 	for {
 		select {
 		case <-c.ctx.Done():
 			c.writeCloseFrame(websocket.CloseGoingAway)
+			return
+		case <-expired:
+			c.writeSessionExpired()
+			c.Close()
 			return
 		case frame := <-c.send:
 			if err := c.socket.SetWriteDeadline(time.Now().Add(c.opts.WriteWait)); err != nil {
@@ -286,6 +298,22 @@ func (c *Conn) writePump() {
 			}
 		}
 	}
+}
+
+func (c *Conn) writeSessionExpired() {
+	c.log.Info("WebSocket session token expired",
+		"conn_id", c.id.String(),
+		"user_id", c.userID,
+	)
+
+	if err := c.socket.SetWriteDeadline(time.Now().Add(c.opts.WriteWait)); err != nil {
+		return
+	}
+	if err := c.socket.WriteJSON(ErrorResponse(0, OpSession, UnauthorizedMessage)); err != nil {
+		return
+	}
+
+	c.writeCloseFrame(websocket.ClosePolicyViolation)
 }
 
 func (c *Conn) writeCloseFrame(code int) {

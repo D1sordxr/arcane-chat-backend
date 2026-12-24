@@ -24,11 +24,20 @@ import (
 )
 
 type stubTokenParser struct {
-	fn func(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error)
+	fn  func(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error)
+	ttl time.Duration
 }
 
 func (s *stubTokenParser) Do(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
 	return s.fn(token)
+}
+
+func (s *stubTokenParser) ExpiresAt(domainUser.JWTToken) (time.Time, error) {
+	if s.ttl > 0 {
+		return time.Now().Add(s.ttl), nil
+	}
+
+	return time.Now().Add(time.Hour), nil
 }
 
 type stubChatsProvider struct {
@@ -231,6 +240,12 @@ type wsTestEnv struct {
 func startWSTestEnv(t *testing.T, sender ws.MessageSender) *wsTestEnv {
 	t.Helper()
 
+	return startWSTestEnvWithTTL(t, sender, time.Hour)
+}
+
+func startWSTestEnvWithTTL(t *testing.T, sender ws.MessageSender, ttl time.Duration) *wsTestEnv {
+	t.Helper()
+
 	userID := uuid.New()
 	chatID := uuid.NewString()
 	now := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
@@ -243,6 +258,7 @@ func startWSTestEnv(t *testing.T, sender ws.MessageSender) *wsTestEnv {
 	})
 
 	parser := &stubTokenParser{
+		ttl: ttl,
 		fn: func(token domainUser.JWTToken) (domainUser.IDClaims, domainUser.EmailClaims, error) {
 			if token != "good-jwt" {
 				return "", "", errors.New("invalid")
@@ -491,5 +507,36 @@ func TestFanoutSubscribesOpenClientOnChatMemberAddedAndDeliversVoice(t *testing.
 	}
 	if bcast.Data.ID != 505 || bcast.Data.ChatID != newChatID || bcast.Data.Type != "voice" || bcast.Data.Voice == nil || bcast.Data.Voice.DurationSeconds != 18 {
 		t.Fatalf("unexpected voice message data: %+v", bcast.Data)
+	}
+}
+
+func TestUpgradeClosesConnectionWhenTokenExpires(t *testing.T) {
+	t.Parallel()
+
+	env := startWSTestEnvWithTTL(t, nil, 300*time.Millisecond)
+
+	if err := env.conn.SetReadDeadline(time.Now().Add(3 * time.Second)); err != nil {
+		t.Fatalf("set read deadline: %v", err)
+	}
+
+	var resp chathub.Response
+	if err := env.conn.ReadJSON(&resp); err != nil {
+		t.Fatalf("read session frame: %v", err)
+	}
+	if resp.Success || resp.OperationType != chathub.OpSession || resp.Error != chathub.UnauthorizedMessage {
+		t.Fatalf("resp = %+v, want unauthorized session frame", resp)
+	}
+
+	_, _, err := env.conn.ReadMessage()
+	if !websocket.IsCloseError(err, websocket.ClosePolicyViolation) {
+		t.Fatalf("read err = %v, want close code %d", err, websocket.ClosePolicyViolation)
+	}
+
+	deadline := time.Now().Add(time.Second)
+	for env.hub.ConnCount() != 0 {
+		if time.Now().After(deadline) {
+			t.Fatalf("ConnCount() = %d, want 0", env.hub.ConnCount())
+		}
+		time.Sleep(time.Millisecond)
 	}
 }

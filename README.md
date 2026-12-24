@@ -40,7 +40,7 @@ The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/ar
 
 ## Design decisions
 
-- **One contract, two transports.** `api` serves gRPC; the gateway is a separate HTTP server that dials it. Browsers use REST with an `HttpOnly`, `SameSite=Lax` cookie (`jwt`, `AUTH_COOKIE_SECURE` in production), which the gateway turns into `authorization` metadata; `Login` and `Logout` set and clear the cookie. `AUTH_COOKIE_TTL` controls both the cookie and the JWT, so they expire together.
+- **One contract, two transports.** `api` serves gRPC; the gateway is a separate HTTP server that dials it. Browsers use REST with an `HttpOnly`, `SameSite=Lax` cookie (`jwt`, `AUTH_COOKIE_SECURE` in production), which the gateway turns into `authorization` metadata; `Login` and `Logout` set and clear the cookie. `AUTH_COOKIE_TTL` controls both the cookie and the JWT, so they expire together. When the JWT expires, `ws-server` sends an `unauthorized` frame and closes the open socket.
 - **Auth rate limiting.** An in-memory per-IP token bucket protects `POST /v1/auth/login` and `POST /v1/auth/register` (`AUTH_RATE_LIMIT_REQUESTS=10`, `AUTH_RATE_LIMIT_WINDOW=1m`, `AUTH_RATE_LIMIT_TRUST_PROXY=false`, capped at `10000` client entries). Excess requests get `429 Too Many Requests` with `Retry-After` while preserving CORS and `X-Request-Id`.
 - **Identity comes only from the token.** No write request carries a `user_id`.
 - **Idempotent sends.** Both `SendMessage` and `SendVoiceMessage` require a client-generated UUID `idempotency_key` backed by a partial unique index `(user_id, idempotency_key)`, so retries cannot create duplicates.

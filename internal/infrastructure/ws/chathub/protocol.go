@@ -11,7 +11,10 @@ import (
 const (
 	OpSendMessage = "send_message"
 	OpBroadcast   = "broadcast"
+	OpSession     = "session"
 )
+
+const UnauthorizedMessage = "unauthorized"
 
 type Request struct {
 	ID        int             `json:"id,omitempty"`
