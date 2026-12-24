@@ -40,16 +40,16 @@ flowchart LR
 
 ## Ключевые решения
 
-- **Один контракт — два транспорта.** `api` обслуживает gRPC, а шлюз — отдельный HTTP-сервер перед ним. Браузеры ходят по REST с `HttpOnly`, `SameSite=Lax` cookie (`jwt`, в проде с `AUTH_COOKIE_SECURE`), которую шлюз преобразует в метаданные `authorization`; `Login` и `Logout` выставляют и очищают cookie.
+- **Один контракт — два транспорта.** `api` обслуживает gRPC, а шлюз — отдельный HTTP-сервер перед ним. Браузеры ходят по REST с `HttpOnly`, `SameSite=Lax` cookie (`jwt`, в проде с `AUTH_COOKIE_SECURE`), которую шлюз преобразует в метаданные `authorization`; `Login` и `Logout` выставляют и очищают cookie. `AUTH_COOKIE_TTL` задаёт срок жизни и cookie, и JWT, поэтому они истекают одновременно.
 - **Rate limiting на авторизацию.** In-memory per-IP token bucket защищает `POST /v1/auth/login` и `POST /v1/auth/register` (`AUTH_RATE_LIMIT_REQUESTS=10`, `AUTH_RATE_LIMIT_WINDOW=1m`, `AUTH_RATE_LIMIT_TRUST_PROXY=false`, лимит `10000` записей). При превышении возвращается `429 Too Many Requests` с `Retry-After` и сохранёнными заголовками CORS и `X-Request-Id`.
 - **Идентичность только из токена.** Ни один записывающий запрос не передаёт `user_id`.
 - **Идемпотентная отправка.** И `SendMessage`, и `SendVoiceMessage` требуют клиентский UUID `idempotency_key`, защищённый частичным уникальным индексом `(user_id, idempotency_key)`, — повторы не создают дубликатов.
-- **Голосовые без проксирования байтов.** `api` держит два клиента MinIO: внутренний `Connection` (`MINIO_ENDPOINT`) для health-check раз в 30с (`ListBuckets`) и офлайн-подписчик `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, явный `MINIO_REGION`, по умолчанию `us-east-1`), который вычисляет SigV4 presigned `PUT` URL (TTL 15 минут, бакет `voices`) локально без DNS-запросов к публичному хосту. Браузер загружает файл напрямую в MinIO, а `SendVoiceMessage` передаёт ключ объекта.
+- **Голосовые без проксирования байтов.** `api` держит два клиента MinIO: внутренний `Connection` (`MINIO_ENDPOINT`) для health-check (`ListBuckets`: сбой на старте останавливает процесс, сбои последующих проверок раз в 30с только логируются, поэтому текстовые сообщения переживают перезапуск MinIO) и офлайн-подписчик `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, явный `MINIO_REGION`, по умолчанию `us-east-1`), который вычисляет SigV4 presigned `PUT` URL (TTL 15 минут, бакет `voices`) локально без DNS-запросов к публичному хосту. Браузер загружает файл напрямую в MinIO, а `SendVoiceMessage` передаёт ключ объекта — принимается только ключ вида `<chat_id>/<uuid>` этого же чата.
 - **Fan-out вместо балансировки.** Поток Redis читает каждая реплика `ws-server`, а не одна consumer group, которая делила бы сообщения между репликами.
 - **Курсорная пагинация** по курсору `int64`, без offset.
 - **Ошибки как gRPC-статусы.** Доменные ошибки маппятся в коды в одном интерсепторе; ошибки валидации возвращают `BadRequest` с нарушениями по полям, которые шлюз сериализует в JSON.
 - **Корреляция запросов.** Шлюз принимает или генерирует `X-Request-Id`, пробрасывает его в метаданные gRPC и возвращает в ответе — логи HTTP и gRPC одного запроса связаны общим ID.
-- **Общая инфраструктурная библиотека.** Логирование, раннер приложений, хелперы PostgreSQL, Redis и HTTP-сервера вынесены в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v0.4.0`).
+- **Общая инфраструктурная библиотека.** Логирование, раннер приложений, хелперы PostgreSQL, Redis и HTTP-сервера вынесены в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v1.0.0`).
 
 ## Сервисы
 
@@ -69,12 +69,12 @@ flowchart LR
 | `ws-server`: WebSocket на `net/http`, проверка `Origin` и cookie, gRPC-клиент к `api`, fan-out Redis Streams | готово |
 | `outbox-processor`: пробуждение `LISTEN/NOTIFY` с авто-переподключением, fallback-тикер, drain loop, pipelined `XADD`, батчевый `UPDATE`, батчевая очистка `processed` (`outbox.Cleaner`) | готово |
 | Голосовые сообщения: раздельный внутренний клиент MinIO + офлайн SigV4-подпись (`MINIO_PUBLIC_*`, `MINIO_REGION`) | готово (развёрнуто и проверено через MinIO `:8443` в [arcane-chat-deploy](https://github.com/D1sordxr/arcane-chat-deploy)) |
-| Общая инфраструктура в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v0.4.0`) | готово (`app`, `log`, `postgres`, `redis`, `httpserver`) |
+| Общая инфраструктура в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v1.0.0`) | готово (`app`, `log`, `postgres`, `redis`, `httpserver`) |
 | Контейнеры (`FROM scratch`, uid `65532`) и публикация в приватный `ghcr.io` | готово ([images.yml](.github/workflows/images.yml)) |
 
 ## Конфигурация
 
-Конфигурация читается строго из переменных окружения. Для локального запуска скопируйте шаблон (`cp local.env.example local.env`, файл в `.gitignore`); `make run` и `make run-ws-server` подгружают `local.env` (тестовые значения по умолчанию). В кластере те же переменные приходят из `ConfigMap` и Kubernetes `Secret`, синхронизируемых из Vault через External Secrets Operator.
+Конфигурация читается строго из переменных окружения. Для локального запуска скопируйте шаблон (`cp local.env.example local.env`, файл в `.gitignore`); цели `make run*` подгружают `local.env` (тестовые значения по умолчанию). В кластере те же переменные приходят из `ConfigMap` и Kubernetes `Secret`, синхронизируемых из Vault через External Secrets Operator.
 
 Ключевые переменные фич (помимо базовых `APP_ENV`, `HTTP_PORT`, `GRPC_PORT`, `HTTP_ALLOWED_ORIGINS`, `POSTGRES_*`, `REDIS_*`, `JWT_SECRET_KEY`, `AUTH_COOKIE_*`, `LOG_*`):
 
@@ -85,6 +85,7 @@ flowchart LR
 | `MINIO_PUBLIC_ENDPOINT` | `MINIO_ENDPOINT` | `api` | Публичный хост/порт для офлайн presigned `PUT` URL (например `<host>:8443`) |
 | `MINIO_PUBLIC_USE_SSL` | `MINIO_USE_SSL` | `api` | Использовать HTTPS в presigned `PUT` URL (`true` за TLS Gateway) |
 | `MINIO_REGION` | `us-east-1` | `api` | Явный регион для офлайн SigV4-подписи без сетевого запроса bucket-location |
+| `AUTH_COOKIE_TTL` | `48h` | `api` | Срок жизни auth-cookie и JWT внутри неё |
 | `AUTH_RATE_LIMIT_REQUESTS` | `10` | `api` | Ёмкость token bucket на IP для `POST /v1/auth/login` и `/v1/auth/register` (`0` выключает) |
 | `AUTH_RATE_LIMIT_WINDOW` | `1m` | `api` | Окно пополнения token bucket для авторизации |
 | `AUTH_RATE_LIMIT_TRUST_PROXY` | `false` | `api` | Доверять `X-Forwarded-For` / `X-Real-IP` при работе за Gateway / reverse proxy |
@@ -101,8 +102,10 @@ flowchart LR
 
 ```bash
 cp local.env.example local.env
+make run-migrate       # SQL-миграции с local.env
 make run               # api с local.env: HTTP-шлюз :8080, gRPC :9090
 make run-ws-server     # ws-server на :8081
+make run-outbox-processor  # ретрансляция outbox в Redis Streams
 make images            # локальная сборка arcane-chat/<service>:<IMAGE_TAG> (по умолчанию dev)
 make check             # build-go, vet, test (-race -shuffle=on), lint (golangci-lint)
 make test-integration  # Postgres + Redis на testcontainers + outbox LISTEN/cleanup + полный E2E

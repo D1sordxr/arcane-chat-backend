@@ -40,16 +40,16 @@ The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/ar
 
 ## Design decisions
 
-- **One contract, two transports.** `api` serves gRPC; the gateway is a separate HTTP server that dials it. Browsers use REST with an `HttpOnly`, `SameSite=Lax` cookie (`jwt`, `AUTH_COOKIE_SECURE` in production), which the gateway turns into `authorization` metadata; `Login` and `Logout` set and clear the cookie.
+- **One contract, two transports.** `api` serves gRPC; the gateway is a separate HTTP server that dials it. Browsers use REST with an `HttpOnly`, `SameSite=Lax` cookie (`jwt`, `AUTH_COOKIE_SECURE` in production), which the gateway turns into `authorization` metadata; `Login` and `Logout` set and clear the cookie. `AUTH_COOKIE_TTL` controls both the cookie and the JWT, so they expire together.
 - **Auth rate limiting.** An in-memory per-IP token bucket protects `POST /v1/auth/login` and `POST /v1/auth/register` (`AUTH_RATE_LIMIT_REQUESTS=10`, `AUTH_RATE_LIMIT_WINDOW=1m`, `AUTH_RATE_LIMIT_TRUST_PROXY=false`, capped at `10000` client entries). Excess requests get `429 Too Many Requests` with `Retry-After` while preserving CORS and `X-Request-Id`.
 - **Identity comes only from the token.** No write request carries a `user_id`.
 - **Idempotent sends.** Both `SendMessage` and `SendVoiceMessage` require a client-generated UUID `idempotency_key` backed by a partial unique index `(user_id, idempotency_key)`, so retries cannot create duplicates.
-- **Voice without proxying bytes.** `api` keeps two MinIO clients: an internal `Connection` (`MINIO_ENDPOINT`) for 30s health checks (`ListBuckets`) and an offline `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, explicit `MINIO_REGION`, default `us-east-1`) that computes SigV4 presigned `PUT` URLs (15-minute TTL, bucket `voices`) locally without querying the public host over DNS. The browser uploads directly to MinIO and `SendVoiceMessage` passes the object key.
+- **Voice without proxying bytes.** `api` keeps two MinIO clients: an internal `Connection` (`MINIO_ENDPOINT`) for health checks (`ListBuckets`: a failure at startup stops the process, later failures of the 30s check are only logged, so text messaging survives a MinIO restart) and an offline `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, explicit `MINIO_REGION`, default `us-east-1`) that computes SigV4 presigned `PUT` URLs (15-minute TTL, bucket `voices`) locally without querying the public host over DNS. The browser uploads directly to MinIO and `SendVoiceMessage` passes the object key, which must be a `<chat_id>/<uuid>` key of the same chat.
 - **Fan-out, not load balancing.** The Redis Stream is read by every `ws-server` replica rather than shared through one consumer group that would split messages across replicas.
 - **Cursor pagination** by `int64` cursor; no offsets.
 - **Errors as gRPC statuses.** Domain errors map to codes in one interceptor; validation failures carry `BadRequest` field violations rendered as JSON by the gateway.
 - **Request correlation.** The gateway accepts or generates `X-Request-Id`, propagates it to gRPC metadata, and returns it so HTTP and gRPC logs share one ID.
-- **Shared infrastructure package.** Logging, app runner, PostgreSQL, Redis, and HTTP server helpers are imported from [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v0.4.0`).
+- **Shared infrastructure package.** Logging, app runner, PostgreSQL, Redis, and HTTP server helpers are imported from [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v1.0.0`).
 
 ## Services
 
@@ -69,12 +69,12 @@ The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/ar
 | `ws-server`: `net/http` WebSocket tier, Origin & cookie checks, gRPC client to `api`, Redis Streams fan-out | done |
 | `outbox-processor`: `LISTEN/NOTIFY` wake-up with auto-reconnect, fallback ticker, drain loop, pipelined `XADD`, batched `UPDATE`, batched `processed` cleanup (`outbox.Cleaner`) | done |
 | Voice messages: split internal MinIO client + offline SigV4 presigner (`MINIO_PUBLIC_*`, `MINIO_REGION`) | done (deployed & verified over MinIO `:8443` via [arcane-chat-deploy](https://github.com/D1sordxr/arcane-chat-deploy)) |
-| Shared infrastructure via [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v0.4.0`) | done (`app`, `log`, `postgres`, `redis`, `httpserver`) |
+| Shared infrastructure via [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v1.0.0`) | done (`app`, `log`, `postgres`, `redis`, `httpserver`) |
 | Container packaging (`FROM scratch`, uid `65532`) and private `ghcr.io` publishing | done ([images.yml](.github/workflows/images.yml)) |
 
 ## Configuration
 
-Configuration is read strictly from environment variables. For local runs, copy the template (`cp local.env.example local.env`, gitignored); `make run` and `make run-ws-server` source `local.env` (dummy dev defaults). In the cluster, the same variables come from `ConfigMap`s and Kubernetes `Secret`s synced from Vault by External Secrets Operator.
+Configuration is read strictly from environment variables. For local runs, copy the template (`cp local.env.example local.env`, gitignored); the `make run*` targets source `local.env` (dummy dev defaults). In the cluster, the same variables come from `ConfigMap`s and Kubernetes `Secret`s synced from Vault by External Secrets Operator.
 
 Key feature variables (beyond core `APP_ENV`, `HTTP_PORT`, `GRPC_PORT`, `HTTP_ALLOWED_ORIGINS`, `POSTGRES_*`, `REDIS_*`, `JWT_SECRET_KEY`, `AUTH_COOKIE_*`, `LOG_*`):
 
@@ -85,6 +85,7 @@ Key feature variables (beyond core `APP_ENV`, `HTTP_PORT`, `GRPC_PORT`, `HTTP_AL
 | `MINIO_PUBLIC_ENDPOINT` | `MINIO_ENDPOINT` | `api` | Public host/port embedded into offline presigned `PUT` URLs (e.g. `<host>:8443`) |
 | `MINIO_PUBLIC_USE_SSL` | `MINIO_USE_SSL` | `api` | Use HTTPS for presigned `PUT` URLs (`true` behind TLS Gateway) |
 | `MINIO_REGION` | `us-east-1` | `api` | Explicit region enabling offline SigV4 signing without bucket-location lookup |
+| `AUTH_COOKIE_TTL` | `48h` | `api` | Lifetime of the auth cookie and the JWT inside it |
 | `AUTH_RATE_LIMIT_REQUESTS` | `10` | `api` | Token bucket capacity per IP on `POST /v1/auth/login` and `/v1/auth/register` (`0` disables) |
 | `AUTH_RATE_LIMIT_WINDOW` | `1m` | `api` | Refill window for the auth token bucket |
 | `AUTH_RATE_LIMIT_TRUST_PROXY` | `false` | `api` | Trust `X-Forwarded-For` / `X-Real-IP` when running behind Gateway / reverse proxy |
@@ -101,8 +102,10 @@ There is no `docker-compose`. In Kubernetes, the cluster comes from [arcane-clus
 
 ```bash
 cp local.env.example local.env
+make run-migrate       # apply SQL migrations with local.env
 make run               # api with local.env: HTTP gateway :8080, gRPC :9090
 make run-ws-server     # ws-server on :8081
+make run-outbox-processor  # outbox relay to Redis Streams
 make images            # build local arcane-chat/<service>:<IMAGE_TAG> images (default dev)
 make check             # build-go, vet, test (-race -shuffle=on), lint (golangci-lint)
 make test-integration  # Postgres + Redis testcontainers + outbox LISTEN/cleanup + full E2E flow

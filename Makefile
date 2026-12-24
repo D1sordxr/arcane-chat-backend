@@ -8,13 +8,19 @@ GOWRAP_VERSION ?= v1.4.3
 MOCKGEN_VERSION ?= v0.6.0
 IFACEMAKER_VERSION ?= v1.3.0
 
-.PHONY: run run-ws-server build-go vet test test-integration lint check images install-tools gen-mocks gen-interfaces gen-tracing generate
+.PHONY: run run-ws-server run-outbox-processor run-migrate build-go vet test test-integration lint check images install-tools gen-mocks gen-interfaces gen-tracing generate
 
 run:
 	set -a && . ./local.env && set +a && go run ./cmd/api
 
 run-ws-server:
 	set -a && . ./local.env && set +a && HTTP_PORT=8081 go run ./cmd/ws-server
+
+run-outbox-processor:
+	set -a && . ./local.env && set +a && go run ./cmd/outbox-processor
+
+run-migrate:
+	set -a && . ./local.env && set +a && go run ./cmd/migrate
 
 build-go:
 	go build ./...
