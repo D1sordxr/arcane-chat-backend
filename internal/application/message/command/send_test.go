@@ -173,13 +173,14 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 	tx := mocks.NewMockTxManager(ctrl)
 
 	senderID, chatID, idemKey := uuid.New(), uuid.New(), uuid.New()
+	objectKey := chatID.String() + "/" + uuid.NewString()
 	saved := domainMessage.Message{
 		ID:     77,
 		UserID: senderID,
 		ChatID: chatID,
 		Type:   domainMessage.TypeVoice,
 		Voice: &domainMessage.Voice{
-			ObjectKey:       "chat/voice.webm",
+			ObjectKey:       objectKey,
 			DurationSeconds: 12,
 		},
 	}
@@ -196,7 +197,7 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 		SaveVoice(gomock.Any(), domainMessage.SaveVoiceData{
 			UserID:          senderID,
 			ChatID:          chatID,
-			ObjectKey:       "chat/voice.webm",
+			ObjectKey:       objectKey,
 			DurationSeconds: 12,
 			IdempotencyKey:  idemKey,
 		}).
@@ -212,7 +213,7 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 			if err := json.Unmarshal(record.Payload, &decoded); err != nil {
 				t.Fatalf("unmarshal payload: %v", err)
 			}
-			if decoded.Type != domainMessage.TypeVoice || decoded.Voice == nil || decoded.Voice.ObjectKey != "chat/voice.webm" {
+			if decoded.Type != domainMessage.TypeVoice || decoded.Voice == nil || decoded.Voice.ObjectKey != objectKey {
 				t.Errorf("decoded voice outbox = %+v", decoded)
 			}
 			return nil
@@ -223,7 +224,7 @@ func TestSendVoiceWritesVoiceOutboxInOneTransaction(t *testing.T) {
 	out, err := sendVoice.Handle(context.Background(), command.SendVoiceIn{
 		SenderID:        senderID,
 		ChatID:          chatID,
-		ObjectKey:       "chat/voice.webm",
+		ObjectKey:       objectKey,
 		DurationSeconds: 12,
 		IdempotencyKey:  idemKey,
 	})
@@ -245,13 +246,14 @@ func TestSendVoiceDeduplicatesRetryWithoutSecondOutbox(t *testing.T) {
 	tx := mocks.NewMockTxManager(ctrl)
 
 	senderID, chatID, idemKey := uuid.New(), uuid.New(), uuid.New()
+	objectKey := chatID.String() + "/" + uuid.NewString()
 	existing := domainMessage.Message{
 		ID:     77,
 		UserID: senderID,
 		ChatID: chatID,
 		Type:   domainMessage.TypeVoice,
 		Voice: &domainMessage.Voice{
-			ObjectKey:       "chat/voice.webm",
+			ObjectKey:       objectKey,
 			DurationSeconds: 12,
 		},
 	}
@@ -270,7 +272,7 @@ func TestSendVoiceDeduplicatesRetryWithoutSecondOutbox(t *testing.T) {
 	out, err := sendVoice.Handle(context.Background(), command.SendVoiceIn{
 		SenderID:        senderID,
 		ChatID:          chatID,
-		ObjectKey:       "chat/voice.webm",
+		ObjectKey:       objectKey,
 		DurationSeconds: 12,
 		IdempotencyKey:  idemKey,
 	})
@@ -279,5 +281,49 @@ func TestSendVoiceDeduplicatesRetryWithoutSecondOutbox(t *testing.T) {
 	}
 	if out.Message.ID != 77 {
 		t.Errorf("message id = %d, want 77", out.Message.ID)
+	}
+}
+
+func TestSendVoiceRejectsForeignObjectKey(t *testing.T) {
+	t.Parallel()
+
+	chatID := uuid.New()
+
+	cases := map[string]string{
+		"another_chat":      uuid.NewString() + "/" + uuid.NewString(),
+		"no_chat_prefix":    uuid.NewString(),
+		"not_a_uuid":        chatID.String() + "/voice.webm",
+		"nested_path":       chatID.String() + "/nested/" + uuid.NewString(),
+		"empty_object_name": chatID.String() + "/",
+	}
+
+	for name, objectKey := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			chats := mocks.NewMockChatValidator(ctrl)
+			senderID := uuid.New()
+
+			chats.EXPECT().IsMember(gomock.Any(), chatID, senderID).Return(true, nil)
+
+			sendVoice := command.NewSendVoice(
+				mocks.NewMockVoiceRepository(ctrl),
+				mocks.NewMockOutbox(ctrl),
+				chats,
+				mocks.NewMockTxManager(ctrl),
+			)
+
+			_, err := sendVoice.Handle(t.Context(), command.SendVoiceIn{
+				SenderID:        senderID,
+				ChatID:          chatID,
+				ObjectKey:       objectKey,
+				DurationSeconds: 5,
+				IdempotencyKey:  uuid.New(),
+			})
+			if !errors.Is(err, domainMessage.ErrInvalidVoiceObject) {
+				t.Fatalf("err = %v, want %v", err, domainMessage.ErrInvalidVoiceObject)
+			}
+		})
 	}
 }

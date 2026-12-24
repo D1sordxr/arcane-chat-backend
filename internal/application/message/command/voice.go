@@ -44,7 +44,7 @@ func (c *CreateVoiceUpload) Handle(ctx context.Context, in CreateVoiceUploadIn) 
 		return CreateVoiceUploadOut{}, domainChat.ErrAccessDenied
 	}
 
-	objectKey := in.ChatID.String() + "/" + uuid.NewString()
+	objectKey := domainMessage.NewVoiceObjectKey(in.ChatID)
 
 	uploadURL, expiresAt, err := c.uploads.PresignedPut(ctx, objectKey)
 	if err != nil {
@@ -94,6 +94,10 @@ func (c *SendVoice) Handle(ctx context.Context, in SendVoiceIn) (SendVoiceOut, e
 
 	if !isMember {
 		return SendVoiceOut{}, domainChat.ErrAccessDenied
+	}
+
+	if err = domainMessage.ValidateVoiceObjectKey(in.ChatID, in.ObjectKey); err != nil {
+		return SendVoiceOut{}, err
 	}
 
 	voice := domainMessage.SaveVoiceData{

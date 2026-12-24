@@ -13,6 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
 	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 	grpcerrors "github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/errors"
@@ -137,6 +138,14 @@ func TestMapErrorDomainAndStripsOpChain(t *testing.T) {
 			wantReas:  grpcerrors.ReasonInvalidEmail,
 			wantMsg:   "invalid email address",
 			wantField: "email",
+		},
+		{
+			name:      "invalid_voice_object",
+			err:       domainMessage.ErrInvalidVoiceObject,
+			wantCode:  codes.InvalidArgument,
+			wantReas:  grpcerrors.ReasonInvalidVoiceObject,
+			wantMsg:   "invalid voice object key",
+			wantField: "object_key",
 		},
 		{
 			name:     "invalid_credentials",

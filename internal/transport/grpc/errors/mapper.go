@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
+	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
 	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/pkg/validate"
 )
@@ -22,6 +23,7 @@ const (
 	ReasonInvalidEmail       = "INVALID_EMAIL"
 	ReasonInvalidChatName    = "INVALID_CHAT_NAME"
 	ReasonInvalidChatMembers = "INVALID_CHAT_MEMBERS"
+	ReasonInvalidVoiceObject = "INVALID_VOICE_OBJECT"
 	ReasonAuthRequired       = "AUTH_REQUIRED"
 	ReasonInvalidToken       = "INVALID_TOKEN"
 	ReasonInvalidCredentials = "INVALID_CREDENTIALS"
@@ -152,6 +154,17 @@ var domainMappings = []domainMapping{
 			field:       "member_ids",
 			reason:      "repeated.min_items",
 			description: "chat requires at least one other member",
+		},
+	},
+	{
+		target:  domainMessage.ErrInvalidVoiceObject,
+		code:    codes.InvalidArgument,
+		reason:  ReasonInvalidVoiceObject,
+		message: "invalid voice object key",
+		field: &fieldRule{
+			field:       "object_key",
+			reason:      "object_key.chat_scope",
+			description: "must be an object key issued for this chat",
 		},
 	},
 }
