@@ -44,7 +44,7 @@ flowchart LR
 - **Rate limiting на авторизацию.** In-memory per-IP token bucket защищает `POST /v1/auth/login` и `POST /v1/auth/register` (`AUTH_RATE_LIMIT_REQUESTS=10`, `AUTH_RATE_LIMIT_WINDOW=1m`, `AUTH_RATE_LIMIT_TRUST_PROXY=false`, лимит `10000` записей). При превышении возвращается `429 Too Many Requests` с `Retry-After` и сохранёнными заголовками CORS и `X-Request-Id`.
 - **Идентичность только из токена.** Ни один записывающий запрос не передаёт `user_id`.
 - **Идемпотентная отправка.** И `SendMessage`, и `SendVoiceMessage` требуют клиентский UUID `idempotency_key`, защищённый частичным уникальным индексом `(user_id, idempotency_key)`, — повторы не создают дубликатов.
-- **Голосовые без проксирования байтов.** `api` держит два клиента MinIO: внутренний `Connection` (`MINIO_ENDPOINT`) для health-check (`ListBuckets`: сбой на старте останавливает процесс, сбои последующих проверок раз в 30с только логируются, поэтому текстовые сообщения переживают перезапуск MinIO) и офлайн-подписчик `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, явный `MINIO_REGION`, по умолчанию `us-east-1`), который вычисляет SigV4 presigned `PUT` URL (TTL 15 минут, бакет `voices`) локально без DNS-запросов к публичному хосту. Браузер загружает файл напрямую в MinIO, а `SendVoiceMessage` передаёт ключ объекта — принимается только ключ вида `<chat_id>/<uuid>` этого же чата.
+- **Голосовые без проксирования байтов.** `api` держит два клиента MinIO: внутренний `Connection` (`MINIO_ENDPOINT`) для health-check (`ListBuckets`: сбой на старте останавливает процесс, сбои последующих проверок раз в 30с только логируются, поэтому текстовые сообщения переживают перезапуск MinIO) и офлайн-подписчик `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, явный `MINIO_REGION`, по умолчанию `us-east-1`), который вычисляет SigV4 presigned `PUT` URL (TTL 15 минут, бакет `voices`) локально без DNS-запросов к публичному хосту. В URL подписаны `Content-Type` и `Content-Length`, проверенные в `CreateVoiceUpload` (`audio/webm`, `audio/ogg`, `audio/wav` или `audio/mpeg`, до 10 МиБ), поэтому на `PUT` с другим типом или размером MinIO отвечает `403`; клиент передаёт заявленный тип дословно, без суффикса `;codecs=`. Браузер загружает файл напрямую в MinIO, а `SendVoiceMessage` передаёт ключ объекта — принимается только ключ вида `<chat_id>/<uuid>` этого же чата.
 - **Fan-out вместо балансировки.** Поток Redis читает каждая реплика `ws-server`, а не одна consumer group, которая делила бы сообщения между репликами.
 - **Курсорная пагинация** по курсору `int64`, без offset.
 - **Ошибки как gRPC-статусы.** Доменные ошибки маппятся в коды в одном интерсепторе; ошибки валидации возвращают `BadRequest` с нарушениями по полям, которые шлюз сериализует в JSON.
@@ -108,12 +108,12 @@ make run-ws-server     # ws-server на :8081
 make run-outbox-processor  # ретрансляция outbox в Redis Streams
 make images            # локальная сборка arcane-chat/<service>:<IMAGE_TAG> (по умолчанию dev)
 make check             # build-go, vet, test (-race -shuffle=on), lint (golangci-lint)
-make test-integration  # Postgres + Redis на testcontainers + outbox LISTEN/cleanup + полный E2E
+make test-integration  # Postgres + Redis + MinIO на testcontainers + outbox LISTEN/cleanup + полный E2E
 make install-tools     # установка gowrap, mockgen, ifacemaker в ./bin
 make generate          # перегенерация моков, интерфейсов и tracing-обёрток
 ```
 
-SQL-миграции лежат в [migrations](migrations) (5 встроенных файлов `goose`, последняя — `20261219140000_add_outbox_processed_cleanup_index.sql` с индексом `idx_outbox_processed_updated_at`). Интеграционные тесты в [tests/integration](tests/integration) поднимают PostgreSQL и Redis через `testcontainers-go` и проверяют ограничения схемы, идемпотентность, курсорную пагинацию, `LISTEN/NOTIFY` строго после `COMMIT` и батчевую очистку (`outbox_features_test.go`), fan-out Redis Streams и E2E-сценарий на двух репликах WebSocket.
+SQL-миграции лежат в [migrations](migrations) (5 встроенных файлов `goose`, последняя — `20261219140000_add_outbox_processed_cleanup_index.sql` с индексом `idx_outbox_processed_updated_at`). Интеграционные тесты в [tests/integration](tests/integration) поднимают PostgreSQL, Redis и MinIO (образ с digest из `arcane-chat-deploy`) через `testcontainers-go` и проверяют ограничения схемы, идемпотентность, курсорную пагинацию, `LISTEN/NOTIFY` строго после `COMMIT` и батчевую очистку (`outbox_features_test.go`), отказ в загрузке голосовых с чужим типом или размером (`voice_upload_test.go`), fan-out Redis Streams и E2E-сценарий на двух репликах WebSocket.
 
 ## Контейнеры и CI
 

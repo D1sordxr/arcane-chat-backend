@@ -31,8 +31,10 @@ func (h *HandlerImpl) CreateVoiceUpload(
 	}
 
 	out, err := h.uc.CreateVoiceUpload(ctx, command.CreateVoiceUploadIn{
-		CallerID: callerID,
-		ChatID:   chatID,
+		CallerID:    callerID,
+		ChatID:      chatID,
+		ContentType: req.GetContentType(),
+		SizeBytes:   req.GetSizeBytes(),
 	})
 	if err != nil {
 		return nil, err

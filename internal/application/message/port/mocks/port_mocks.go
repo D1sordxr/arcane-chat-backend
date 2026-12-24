@@ -202,9 +202,9 @@ func (m *MockUploadService) EXPECT() *MockUploadServiceMockRecorder {
 }
 
 // PresignedPut mocks base method.
-func (m *MockUploadService) PresignedPut(ctx context.Context, objectKey string) (string, time.Time, error) {
+func (m *MockUploadService) PresignedPut(ctx context.Context, objectKey, contentType string, sizeBytes int64) (string, time.Time, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PresignedPut", ctx, objectKey)
+	ret := m.ctrl.Call(m, "PresignedPut", ctx, objectKey, contentType, sizeBytes)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(time.Time)
 	ret2, _ := ret[2].(error)
@@ -212,9 +212,9 @@ func (m *MockUploadService) PresignedPut(ctx context.Context, objectKey string) 
 }
 
 // PresignedPut indicates an expected call of PresignedPut.
-func (mr *MockUploadServiceMockRecorder) PresignedPut(ctx, objectKey any) *gomock.Call {
+func (mr *MockUploadServiceMockRecorder) PresignedPut(ctx, objectKey, contentType, sizeBytes any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PresignedPut", reflect.TypeOf((*MockUploadService)(nil).PresignedPut), ctx, objectKey)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PresignedPut", reflect.TypeOf((*MockUploadService)(nil).PresignedPut), ctx, objectKey, contentType, sizeBytes)
 }
 
 // MockChatValidator is a mock of ChatValidator interface.

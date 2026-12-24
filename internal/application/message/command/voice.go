@@ -24,8 +24,10 @@ func NewCreateVoiceUpload(uploads port.UploadService, chats port.ChatValidator) 
 }
 
 type CreateVoiceUploadIn struct {
-	CallerID uuid.UUID
-	ChatID   uuid.UUID
+	CallerID    uuid.UUID
+	ChatID      uuid.UUID
+	ContentType string
+	SizeBytes   int64
 }
 
 type CreateVoiceUploadOut struct {
@@ -46,7 +48,7 @@ func (c *CreateVoiceUpload) Handle(ctx context.Context, in CreateVoiceUploadIn) 
 
 	objectKey := domainMessage.NewVoiceObjectKey(in.ChatID)
 
-	uploadURL, expiresAt, err := c.uploads.PresignedPut(ctx, objectKey)
+	uploadURL, expiresAt, err := c.uploads.PresignedPut(ctx, objectKey, in.ContentType, in.SizeBytes)
 	if err != nil {
 		return CreateVoiceUploadOut{}, err
 	}

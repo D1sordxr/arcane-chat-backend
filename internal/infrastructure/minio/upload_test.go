@@ -25,7 +25,7 @@ func TestUploadServicePresignedPutUsesPublicEndpointOffline(t *testing.T) {
 
 	svc := minio.NewUploadService(signer, minio.BucketVoices)
 
-	rawURL, expiresAt, err := svc.PresignedPut(t.Context(), "chat-1/voice-1")
+	rawURL, expiresAt, err := svc.PresignedPut(t.Context(), "chat-1/voice-1", "audio/webm", 2048)
 	if err != nil {
 		t.Fatalf("PresignedPut() error = %v", err)
 	}
@@ -52,8 +52,8 @@ func TestUploadServicePresignedPutUsesPublicEndpointOffline(t *testing.T) {
 	}
 
 	query := parsed.Query()
-	if query.Get("X-Amz-SignedHeaders") != "host" {
-		t.Errorf("X-Amz-SignedHeaders = %q, want host", query.Get("X-Amz-SignedHeaders"))
+	if query.Get("X-Amz-SignedHeaders") != "content-length;content-type;host" {
+		t.Errorf("X-Amz-SignedHeaders = %q, want content-length;content-type;host", query.Get("X-Amz-SignedHeaders"))
 	}
 
 	if query.Get("X-Amz-Signature") == "" {
@@ -77,7 +77,7 @@ func TestNewSignerFallsBackToInternalEndpoint(t *testing.T) {
 
 	svc := minio.NewUploadService(signer, minio.BucketVoices)
 
-	rawURL, _, err := svc.PresignedPut(t.Context(), "chat-1/voice-2")
+	rawURL, _, err := svc.PresignedPut(t.Context(), "chat-1/voice-2", "audio/webm", 2048)
 	if err != nil {
 		t.Fatalf("PresignedPut() error = %v", err)
 	}

@@ -44,7 +44,7 @@ The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/ar
 - **Auth rate limiting.** An in-memory per-IP token bucket protects `POST /v1/auth/login` and `POST /v1/auth/register` (`AUTH_RATE_LIMIT_REQUESTS=10`, `AUTH_RATE_LIMIT_WINDOW=1m`, `AUTH_RATE_LIMIT_TRUST_PROXY=false`, capped at `10000` client entries). Excess requests get `429 Too Many Requests` with `Retry-After` while preserving CORS and `X-Request-Id`.
 - **Identity comes only from the token.** No write request carries a `user_id`.
 - **Idempotent sends.** Both `SendMessage` and `SendVoiceMessage` require a client-generated UUID `idempotency_key` backed by a partial unique index `(user_id, idempotency_key)`, so retries cannot create duplicates.
-- **Voice without proxying bytes.** `api` keeps two MinIO clients: an internal `Connection` (`MINIO_ENDPOINT`) for health checks (`ListBuckets`: a failure at startup stops the process, later failures of the 30s check are only logged, so text messaging survives a MinIO restart) and an offline `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, explicit `MINIO_REGION`, default `us-east-1`) that computes SigV4 presigned `PUT` URLs (15-minute TTL, bucket `voices`) locally without querying the public host over DNS. The browser uploads directly to MinIO and `SendVoiceMessage` passes the object key, which must be a `<chat_id>/<uuid>` key of the same chat.
+- **Voice without proxying bytes.** `api` keeps two MinIO clients: an internal `Connection` (`MINIO_ENDPOINT`) for health checks (`ListBuckets`: a failure at startup stops the process, later failures of the 30s check are only logged, so text messaging survives a MinIO restart) and an offline `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, explicit `MINIO_REGION`, default `us-east-1`) that computes SigV4 presigned `PUT` URLs (15-minute TTL, bucket `voices`) locally without querying the public host over DNS. The URL signs the `Content-Type` and `Content-Length` validated by `CreateVoiceUpload` (`audio/webm`, `audio/ogg`, `audio/wav` or `audio/mpeg`, up to 10 MiB), so MinIO answers `403` to a `PUT` with any other type or size; the client sends the declared type verbatim, without a `;codecs=` suffix. The browser uploads directly to MinIO and `SendVoiceMessage` passes the object key, which must be a `<chat_id>/<uuid>` key of the same chat.
 - **Fan-out, not load balancing.** The Redis Stream is read by every `ws-server` replica rather than shared through one consumer group that would split messages across replicas.
 - **Cursor pagination** by `int64` cursor; no offsets.
 - **Errors as gRPC statuses.** Domain errors map to codes in one interceptor; validation failures carry `BadRequest` field violations rendered as JSON by the gateway.
@@ -108,12 +108,12 @@ make run-ws-server     # ws-server on :8081
 make run-outbox-processor  # outbox relay to Redis Streams
 make images            # build local arcane-chat/<service>:<IMAGE_TAG> images (default dev)
 make check             # build-go, vet, test (-race -shuffle=on), lint (golangci-lint)
-make test-integration  # Postgres + Redis testcontainers + outbox LISTEN/cleanup + full E2E flow
+make test-integration  # Postgres + Redis + MinIO testcontainers + outbox LISTEN/cleanup + full E2E flow
 make install-tools     # install gowrap, mockgen, ifacemaker into ./bin
 make generate          # regenerate mocks, interfaces, and tracing wrappers
 ```
 
-SQL migrations live in [migrations](migrations) (5 embedded `goose` files, latest `20261219140000_add_outbox_processed_cleanup_index.sql` adding `idx_outbox_processed_updated_at`). Integration tests in [tests/integration](tests/integration) spin up PostgreSQL and Redis via `testcontainers-go` and cover store constraints, idempotency, cursor pagination, commit-only `LISTEN/NOTIFY` and batched cleanup (`outbox_features_test.go`), Redis Streams fan-out, and a two-replica WebSocket E2E flow.
+SQL migrations live in [migrations](migrations) (5 embedded `goose` files, latest `20261219140000_add_outbox_processed_cleanup_index.sql` adding `idx_outbox_processed_updated_at`). Integration tests in [tests/integration](tests/integration) spin up PostgreSQL, Redis, and MinIO (the image digest pinned in `arcane-chat-deploy`) via `testcontainers-go` and cover store constraints, idempotency, cursor pagination, commit-only `LISTEN/NOTIFY` and batched cleanup (`outbox_features_test.go`), rejection of voice uploads with a wrong type or size (`voice_upload_test.go`), Redis Streams fan-out, and a two-replica WebSocket E2E flow.
 
 ## Containers & CI
 

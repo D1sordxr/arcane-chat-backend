@@ -29,7 +29,7 @@ type Reader interface {
 }
 
 type UploadService interface {
-	PresignedPut(ctx context.Context, objectKey string) (string, time.Time, error)
+	PresignedPut(ctx context.Context, objectKey, contentType string, sizeBytes int64) (string, time.Time, error)
 }
 
 type ChatValidator interface {

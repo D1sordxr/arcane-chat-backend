@@ -48,7 +48,11 @@ const (
 
 type stubVoiceUploader struct{}
 
-func (stubVoiceUploader) PresignedPut(_ context.Context, objectKey string) (string, time.Time, error) {
+func (stubVoiceUploader) PresignedPut(
+	_ context.Context,
+	objectKey, _ string,
+	_ int64,
+) (string, time.Time, error) {
 	return "https://minio.local/voices/" + objectKey, time.Now().Add(15 * time.Minute), nil
 }
 
