@@ -63,6 +63,9 @@ func NewConfig() (*Config, error) {
 		return nil, fmt.Errorf("api config: %w", err)
 	}
 
+	if cfg.Cookie.TTL <= 0 {
+		return nil, errors.New("api config: AUTH_COOKIE_TTL must be positive")
+	}
 	if cfg.AuthRateLimit.Requests < 0 {
 		return nil, errors.New("api config: AUTH_RATE_LIMIT_REQUESTS must be non-negative")
 	}

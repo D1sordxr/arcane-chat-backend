@@ -87,7 +87,7 @@ func run() error {
 		userStore,
 		userStore,
 		userStore,
-		jwt.NewTokenCreator(cfg.JWT.SecretKey),
+		jwt.NewTokenCreator(cfg.JWT.SecretKey, cfg.Cookie.TTL),
 	))
 
 	chatUseCase := chatApp.NewUseCaseWithTracing(chatApp.NewUseCase(

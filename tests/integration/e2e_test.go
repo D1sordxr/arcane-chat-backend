@@ -121,7 +121,7 @@ func startE2EStack(t *testing.T) *e2eStack {
 	log := slog.New(slog.DiscardHandler)
 	txMgr, userStore, chatStore, messageStore, outboxStore := newStores()
 
-	tokenCreator := jwt.NewTokenCreator(e2eJWTSecret)
+	tokenCreator := jwt.NewTokenCreator(e2eJWTSecret, time.Hour)
 	tokenParser := jwt.NewTokenParser(log, e2eJWTSecret)
 
 	userUC := userApp.NewUseCaseWithTracing(userApp.NewUseCase(

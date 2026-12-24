@@ -83,6 +83,19 @@ func TestNewConfigRejectsInvalidAuthRateLimit(t *testing.T) {
 	}
 }
 
+func TestNewConfigRejectsNonPositiveCookieTTL(t *testing.T) {
+	for _, value := range []string{"0s", "-1h"} {
+		t.Run(value, func(t *testing.T) {
+			setRequiredAPIEnv(t)
+			t.Setenv("AUTH_COOKIE_TTL", value)
+
+			if _, err := api.NewConfig(); err == nil {
+				t.Fatalf("NewConfig() with AUTH_COOKIE_TTL=%s returned nil error", value)
+			}
+		})
+	}
+}
+
 func TestNewConfigParsesCustomAuthRateLimit(t *testing.T) {
 	setRequiredAPIEnv(t)
 	t.Setenv("AUTH_RATE_LIMIT_REQUESTS", "25")

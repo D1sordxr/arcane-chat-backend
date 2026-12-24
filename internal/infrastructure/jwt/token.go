@@ -12,18 +12,18 @@ import (
 )
 
 const (
-	idClaim     = "uid"
-	emailClaim  = "email"
-	expClaim    = "exp"
-	expDuration = 48 * time.Hour
+	idClaim    = "uid"
+	emailClaim = "email"
+	expClaim   = "exp"
 )
 
 type TokenCreator struct {
 	secretKey string
+	ttl       time.Duration
 }
 
-func NewTokenCreator(secretKey string) *TokenCreator {
-	return &TokenCreator{secretKey: secretKey}
+func NewTokenCreator(secretKey string, ttl time.Duration) *TokenCreator {
+	return &TokenCreator{secretKey: secretKey, ttl: ttl}
 }
 
 func (c *TokenCreator) Do(user domainUser.User) (string, error) {
@@ -32,7 +32,7 @@ func (c *TokenCreator) Do(user domainUser.User) (string, error) {
 	claims := token.Claims.(jwtlib.MapClaims)
 	claims[idClaim] = user.UserID
 	claims[emailClaim] = user.Email.String()
-	claims[expClaim] = time.Now().Add(expDuration).Unix()
+	claims[expClaim] = time.Now().Add(c.ttl).Unix()
 
 	tokenString, err := token.SignedString([]byte(c.secretKey))
 	if err != nil {
