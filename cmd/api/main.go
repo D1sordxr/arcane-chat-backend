@@ -60,7 +60,7 @@ func run() error {
 		return err
 	}
 
-	minioConn, err := minio.NewConnection(cfg.MinIO)
+	minioConn, err := minio.NewConnection(cfg.MinIO, log)
 	if err != nil {
 		pool.Close()
 		log.Error("Failed to create minio client", "error", err.Error())

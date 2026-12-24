@@ -3,6 +3,7 @@ package minio
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	miniolib "github.com/minio/minio-go/v7"
@@ -11,13 +12,29 @@ import (
 	cfg "github.com/D1sordxr/arcane-chat-backend/internal/infrastructure/config/components/minio"
 )
 
-const healthCheckInterval = 30 * time.Second
+const (
+	defaultHealthInterval = 30 * time.Second
+	healthCheckTimeout    = 5 * time.Second
+)
+
+type ConnectionOption func(*Connection)
+
+func WithHealthInterval(interval time.Duration) ConnectionOption {
+	return func(c *Connection) {
+		if interval > 0 {
+			c.healthInterval = interval
+		}
+	}
+}
 
 type Connection struct {
 	*miniolib.Client
+
+	log            *slog.Logger
+	healthInterval time.Duration
 }
 
-func NewConnection(config cfg.Config) (*Connection, error) {
+func NewConnection(config cfg.Config, log *slog.Logger, opts ...ConnectionOption) (*Connection, error) {
 	region := config.Region
 	if region == "" {
 		region = cfg.DefaultRegion
@@ -32,7 +49,18 @@ func NewConnection(config cfg.Config) (*Connection, error) {
 		return nil, fmt.Errorf("create minio client: %w", err)
 	}
 
-	return &Connection{Client: client}, nil
+	conn := &Connection{
+		Client:         client,
+		log:            log,
+		healthInterval: defaultHealthInterval,
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(conn)
+		}
+	}
+
+	return conn, nil
 }
 
 func NewSigner(config cfg.Config) (*miniolib.Client, error) {
@@ -59,11 +87,15 @@ func NewSigner(config cfg.Config) (*miniolib.Client, error) {
 }
 
 func (c *Connection) Start(ctx context.Context) error {
-	if _, err := c.ListBuckets(ctx); err != nil {
+	if err := c.check(ctx); err != nil {
+		if ctx.Err() != nil {
+			return nil
+		}
+
 		return fmt.Errorf("MinIO health check failed: %w", err)
 	}
 
-	ticker := time.NewTicker(healthCheckInterval)
+	ticker := time.NewTicker(c.healthInterval)
 	defer ticker.Stop()
 
 	for {
@@ -71,8 +103,8 @@ func (c *Connection) Start(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-ticker.C:
-			if _, err := c.ListBuckets(ctx); err != nil {
-				return fmt.Errorf("MinIO health check failed: %w", err)
+			if err := c.check(ctx); err != nil && ctx.Err() == nil {
+				c.log.Error("MinIO health check failed", "error", err.Error())
 			}
 		}
 	}
@@ -80,4 +112,13 @@ func (c *Connection) Start(ctx context.Context) error {
 
 func (c *Connection) Shutdown(_ context.Context) error {
 	return nil
+}
+
+func (c *Connection) check(ctx context.Context) error {
+	checkCtx, cancel := context.WithTimeout(ctx, healthCheckTimeout)
+	defer cancel()
+
+	_, err := c.ListBuckets(checkCtx)
+
+	return err
 }
