@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
 	domainMessage "github.com/D1sordxr/arcane-chat-backend/internal/domain/message"
 	domainOutbox "github.com/D1sordxr/arcane-chat-backend/internal/domain/outbox"
 	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
@@ -394,5 +395,22 @@ func TestPostgresOutboxClaimPendingSkipLockedAndMarkProcessed(t *testing.T) {
 	}
 	if len(remaining) != 0 {
 		t.Fatalf("remaining pending = %d, want 0", len(remaining))
+	}
+}
+
+func TestPostgresChatStoreAddMemberReportsDuplicate(t *testing.T) {
+	resetState(t)
+
+	txMgr, userStore, chatStore, _, _ := newStores()
+	alice := mustSaveUser(t, userStore, "alice", "alice@example.com")
+	bob := mustSaveUser(t, userStore, "bob", "bob@example.com")
+	carol := mustSaveUser(t, userStore, "carol", "carol@example.com")
+	chatID := mustCreateChat(t, txMgr, chatStore, "general", alice.UserID, bob.UserID)
+
+	if err := chatStore.AddMember(t.Context(), chatID, carol.UserID); err != nil {
+		t.Fatalf("first AddMember() err = %v", err)
+	}
+	if err := chatStore.AddMember(t.Context(), chatID, carol.UserID); !errors.Is(err, domainChat.ErrMemberExists) {
+		t.Fatalf("second AddMember() err = %v, want %v", err, domainChat.ErrMemberExists)
 	}
 }

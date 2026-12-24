@@ -9,6 +9,7 @@ import (
 	exec "github.com/D1sordxr/packages/postgres/executor"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	domainChat "github.com/D1sordxr/arcane-chat-backend/internal/domain/chat"
@@ -65,6 +66,9 @@ func (s *ChatStore) AddMember(ctx context.Context, chatID uuid.UUID, memberID uu
 	const query = `INSERT INTO user_chats (user_id, chat_id) VALUES ($1, $2)`
 
 	if _, err := s.executor.GetExecutor(ctx).Exec(ctx, query, memberID, chatID); err != nil {
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == uniqueViolationCode {
+			return fmt.Errorf("%s: %w", op, domainChat.ErrMemberExists)
+		}
 		return fmt.Errorf("%s: %w", op, err)
 	}
 
