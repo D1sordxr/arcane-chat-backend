@@ -57,14 +57,19 @@ func (q *List) Handle(ctx context.Context, in ListIn) (ListOut, error) {
 
 	messages, err := q.reader.List(ctx, domainMessage.ReadFilter{
 		ChatID: in.ChatID,
-		Limit:  limit,
+		Limit:  limit + 1,
 		Cursor: in.Cursor,
 	})
 	if err != nil {
 		return ListOut{}, err
 	}
 
-	out := ListOut{Messages: messages, HasMore: len(messages) == limit}
+	hasMore := len(messages) > limit
+	if hasMore {
+		messages = messages[:limit]
+	}
+
+	out := ListOut{Messages: messages, HasMore: hasMore}
 	if len(messages) > 0 {
 		out.NextCursor = messages[len(messages)-1].ID
 	}
