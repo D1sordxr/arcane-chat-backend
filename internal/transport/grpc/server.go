@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"time"
 
 	"google.golang.org/grpc"
 
@@ -13,10 +14,10 @@ import (
 type Registrar func(server grpc.ServiceRegistrar)
 
 type Server struct {
-	log        *slog.Logger
-	address    string
-	server     *grpc.Server
-	registrars []Registrar
+	log             *slog.Logger
+	address         string
+	shutdownTimeout time.Duration
+	server          *grpc.Server
 }
 
 func NewServer(
@@ -32,10 +33,10 @@ func NewServer(
 	}
 
 	return &Server{
-		log:        log,
-		address:    cfg.Address(),
-		server:     server,
-		registrars: registrars,
+		log:             log,
+		address:         cfg.Address(),
+		shutdownTimeout: cfg.ShutdownTimeout,
+		server:          server,
 	}
 }
 
@@ -61,6 +62,12 @@ func (s *Server) Start(ctx context.Context) error {
 
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.log.Info("Shutting down gRPC server")
+
+	if s.shutdownTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, s.shutdownTimeout)
+		defer cancel()
+	}
 
 	stopped := make(chan struct{})
 	go func() {
