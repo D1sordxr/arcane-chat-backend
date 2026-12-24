@@ -3,9 +3,12 @@ package user
 import (
 	"context"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	v1 "github.com/D1sordxr/arcane-chat-contracts/gen/go/arcanechat/v1"
 
 	"github.com/D1sordxr/arcane-chat-backend/internal/application/user/query"
+	domainUser "github.com/D1sordxr/arcane-chat-backend/internal/domain/user"
 	"github.com/D1sordxr/arcane-chat-backend/internal/transport/grpc/handler"
 )
 
@@ -24,4 +27,13 @@ func (h *HandlerImpl) GetCurrentUser(
 	}
 
 	return &v1.GetCurrentUserResponse{User: toProtoUser(out.User)}, nil
+}
+
+func toProtoUser(user domainUser.User) *v1.User {
+	return &v1.User{
+		UserId:    user.UserID.String(),
+		Username:  user.Username,
+		Email:     user.Email.String(),
+		CreatedAt: timestamppb.New(user.CreatedAt),
+	}
 }

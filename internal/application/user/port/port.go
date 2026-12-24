@@ -20,7 +20,7 @@ type Provider interface {
 
 type Reader interface {
 	ByID(ctx context.Context, userID uuid.UUID) (domainUser.User, error)
-	All(ctx context.Context) ([]domainUser.User, error)
+	Search(ctx context.Context, filter domainUser.SearchFilter) ([]domainUser.Summary, error)
 }
 
 type ChatIDsReader interface {

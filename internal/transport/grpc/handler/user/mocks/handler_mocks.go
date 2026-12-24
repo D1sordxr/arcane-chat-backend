@@ -57,21 +57,6 @@ func (mr *MockuseCaseMockRecorder) ChatIDs(ctx, in any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChatIDs", reflect.TypeOf((*MockuseCase)(nil).ChatIDs), ctx, in)
 }
 
-// List mocks base method.
-func (m *MockuseCase) List(ctx context.Context, in query.ListIn) (query.ListOut, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "List", ctx, in)
-	ret0, _ := ret[0].(query.ListOut)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// List indicates an expected call of List.
-func (mr *MockuseCaseMockRecorder) List(ctx, in any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockuseCase)(nil).List), ctx, in)
-}
-
 // Login mocks base method.
 func (m *MockuseCase) Login(ctx context.Context, in command.LoginIn) (command.LoginOut, error) {
 	m.ctrl.T.Helper()
@@ -115,4 +100,19 @@ func (m *MockuseCase) Register(ctx context.Context, in command.RegisterIn) (comm
 func (mr *MockuseCaseMockRecorder) Register(ctx, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Register", reflect.TypeOf((*MockuseCase)(nil).Register), ctx, in)
+}
+
+// Search mocks base method.
+func (m *MockuseCase) Search(ctx context.Context, in query.SearchIn) (query.SearchOut, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Search", ctx, in)
+	ret0, _ := ret[0].(query.SearchOut)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Search indicates an expected call of Search.
+func (mr *MockuseCaseMockRecorder) Search(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Search", reflect.TypeOf((*MockuseCase)(nil).Search), ctx, in)
 }

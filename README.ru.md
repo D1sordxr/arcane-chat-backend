@@ -36,7 +36,7 @@ flowchart LR
 3. `outbox-processor` просыпается мгновенно через `OutboxListener` (`LISTEN outbox_events` с авто-переподключением), а страховочный тикер (`OUTBOX_POLL_INTERVAL`, по умолчанию `200ms`, в кластере `10s`) гарантирует доставку при сбоях. Записи вычитываются батчами (`OUTBOX_BATCH_SIZE`, по умолчанию `100`) и отправляются в Redis Stream `chat:events` (`MAXLEN ~ 10000`) через pipelined `XADD` и батчевый `UPDATE`. Отдельный компонент `outbox.Cleaner` периодически удаляет `processed`-строки старше `OUTBOX_CLEANUP_RETENTION` (`24h`) порциями по `1000` по частичному индексу `idx_outbox_processed_updated_at`.
 4. Каждая реплика `ws-server` читает весь поток и доставляет каждое сообщение подключённым к ней участникам. Сообщение, пришедшее в реплику A, дойдёт до клиента на реплике B — sticky sessions на Gateway не нужны.
 
-Контракт API живёт в [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts) (`v0.2.0`): `.proto`-файлы с аннотациями `google.api.http` и правилами `protovalidate`, из которых генерируются gRPC-сервер, REST-слой `grpc-gateway` и OpenAPI v2 (в [arcane-chat-frontend](https://github.com/D1sordxr/arcane-chat-frontend) сейчас используются вручную описанные TypeScript-типы).
+Контракт API живёт в [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts) (`v0.3.0`): `.proto`-файлы с аннотациями `google.api.http` и правилами `protovalidate`, из которых генерируются gRPC-сервер, REST-слой `grpc-gateway` и OpenAPI v2 (в [arcane-chat-frontend](https://github.com/D1sordxr/arcane-chat-frontend) сейчас используются вручную описанные TypeScript-типы).
 
 ## Ключевые решения
 
@@ -46,7 +46,8 @@ flowchart LR
 - **Идемпотентная отправка.** И `SendMessage`, и `SendVoiceMessage` требуют клиентский UUID `idempotency_key`, защищённый частичным уникальным индексом `(user_id, idempotency_key)`, — повторы не создают дубликатов.
 - **Голосовые без проксирования байтов.** `api` держит два клиента MinIO: внутренний `Connection` (`MINIO_ENDPOINT`) для health-check (`ListBuckets`: сбой на старте останавливает процесс, сбои последующих проверок раз в 30с только логируются, поэтому текстовые сообщения переживают перезапуск MinIO) и офлайн-подписчик `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, явный `MINIO_REGION`, по умолчанию `us-east-1`), который вычисляет SigV4 presigned `PUT` URL (TTL 15 минут, бакет `voices`) локально без DNS-запросов к публичному хосту. В URL подписаны `Content-Type` и `Content-Length`, проверенные в `CreateVoiceUpload` (`audio/webm`, `audio/ogg`, `audio/wav` или `audio/mpeg`, до 10 МиБ), поэтому на `PUT` с другим типом или размером MinIO отвечает `403`; клиент передаёт заявленный тип дословно, без суффикса `;codecs=`. Браузер загружает файл напрямую в MinIO, а `SendVoiceMessage` передаёт ключ объекта — принимается только ключ вида `<chat_id>/<uuid>` этого же чата.
 - **Fan-out вместо балансировки.** Поток Redis читает каждая реплика `ws-server`, а не одна consumer group, которая делила бы сообщения между репликами.
-- **Курсорная пагинация** по курсору `int64`, без offset.
+- **Курсорная пагинация** без offset: сообщения по `int64` id, поиск пользователей по непрозрачному строковому курсору над `(lower(username), id)`. Список чатов отдаётся целиком.
+- **Поиск пользователей вместо полного списка.** `GET /v1/users?query=` ищет по части имени или по полному email без учёта регистра и никогда не возвращает email. Имена не уникальны, поэтому различить тёзок можно поиском по полному email.
 - **Ошибки как gRPC-статусы.** Доменные ошибки маппятся в коды в одном интерсепторе; ошибки валидации возвращают `BadRequest` с нарушениями по полям, которые шлюз сериализует в JSON.
 - **Корреляция запросов.** Шлюз принимает или генерирует `X-Request-Id`, пробрасывает его в метаданные gRPC и возвращает в ответе — логи HTTP и gRPC одного запроса связаны общим ID.
 - **Общая инфраструктурная библиотека.** Логирование, раннер приложений, хелперы PostgreSQL, Redis и HTTP-сервера вынесены в [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v1.0.0`).
@@ -113,7 +114,7 @@ make install-tools     # установка gowrap, mockgen, ifacemaker в ./bin
 make generate          # перегенерация моков, интерфейсов и tracing-обёрток
 ```
 
-SQL-миграции лежат в [migrations](migrations) (5 встроенных файлов `goose`, последняя — `20261219140000_add_outbox_processed_cleanup_index.sql` с индексом `idx_outbox_processed_updated_at`). Интеграционные тесты в [tests/integration](tests/integration) поднимают PostgreSQL, Redis и MinIO (образ с digest из `arcane-chat-deploy`) через `testcontainers-go` и проверяют ограничения схемы, идемпотентность, курсорную пагинацию, `LISTEN/NOTIFY` строго после `COMMIT` и батчевую очистку (`outbox_features_test.go`), отказ в загрузке голосовых с чужим типом или размером (`voice_upload_test.go`), fan-out Redis Streams и E2E-сценарий на двух репликах WebSocket.
+SQL-миграции лежат в [migrations](migrations) (5 встроенных файлов `goose`, последняя — `20261219140000_add_outbox_processed_cleanup_index.sql` с индексом `idx_outbox_processed_updated_at`). Интеграционные тесты в [tests/integration](tests/integration) поднимают PostgreSQL, Redis и MinIO (образ с digest из `arcane-chat-deploy`) через `testcontainers-go` и проверяют ограничения схемы, идемпотентность, курсорную пагинацию, поиск пользователей (`user_search_test.go`), `LISTEN/NOTIFY` строго после `COMMIT` и батчевую очистку (`outbox_features_test.go`), отказ в загрузке голосовых с чужим типом или размером (`voice_upload_test.go`), fan-out Redis Streams и E2E-сценарий на двух репликах WebSocket.
 
 ## Контейнеры и CI
 
@@ -133,7 +134,7 @@ SQL-миграции лежат в [migrations](migrations) (5 встроенн�
 | `POST` | `/v1/auth/login` | `UserService.Login` — выставляет auth-cookie (rate limit) |
 | `POST` | `/v1/auth/logout` | `UserService.Logout` — очищает auth-cookie |
 | `GET` | `/v1/auth/me` | `UserService.GetCurrentUser` |
-| `GET` | `/v1/users` | `UserService.ListUsers` |
+| `GET` | `/v1/users` | `UserService.SearchUsers` — `query` (2–254 символа), `limit` (по умолчанию 20, максимум 100), `cursor` |
 | `POST` | `/v1/chats` | `ChatService.CreateChat` |
 | `GET` | `/v1/chats` | `ChatService.ListChatPreviews` |
 | `POST` | `/v1/chats/{chat_id}/members` | `ChatService.AddMember` |

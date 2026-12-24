@@ -119,21 +119,6 @@ func (m *MockReader) EXPECT() *MockReaderMockRecorder {
 	return m.recorder
 }
 
-// All mocks base method.
-func (m *MockReader) All(ctx context.Context) ([]user.User, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "All", ctx)
-	ret0, _ := ret[0].([]user.User)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// All indicates an expected call of All.
-func (mr *MockReaderMockRecorder) All(ctx any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "All", reflect.TypeOf((*MockReader)(nil).All), ctx)
-}
-
 // ByID mocks base method.
 func (m *MockReader) ByID(ctx context.Context, userID uuid.UUID) (user.User, error) {
 	m.ctrl.T.Helper()
@@ -147,6 +132,21 @@ func (m *MockReader) ByID(ctx context.Context, userID uuid.UUID) (user.User, err
 func (mr *MockReaderMockRecorder) ByID(ctx, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ByID", reflect.TypeOf((*MockReader)(nil).ByID), ctx, userID)
+}
+
+// Search mocks base method.
+func (m *MockReader) Search(ctx context.Context, filter user.SearchFilter) ([]user.Summary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Search", ctx, filter)
+	ret0, _ := ret[0].([]user.Summary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Search indicates an expected call of Search.
+func (mr *MockReaderMockRecorder) Search(ctx, filter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Search", reflect.TypeOf((*MockReader)(nil).Search), ctx, filter)
 }
 
 // MockChatIDsReader is a mock of ChatIDsReader interface.

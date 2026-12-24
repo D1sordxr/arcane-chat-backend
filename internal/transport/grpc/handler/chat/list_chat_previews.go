@@ -32,10 +32,7 @@ func (h *HandlerImpl) ListChatPreviews(
 		previews = append(previews, toProtoChatPreview(preview))
 	}
 
-	return &v1.ListChatPreviewsResponse{
-		Chats: previews,
-		Page:  &v1.PageResponse{Count: handler.Int32(len(previews))},
-	}, nil
+	return &v1.ListChatPreviewsResponse{Chats: previews}, nil
 }
 
 func toProtoChatPreview(preview domainChat.Preview) *v1.ChatPreview {

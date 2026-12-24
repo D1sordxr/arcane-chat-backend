@@ -29,15 +29,6 @@ func (_d *UseCaseWithTracing) ChatIDs(arg0 context.Context, arg1 query.ChatIDsIn
 	return
 }
 
-func (_d *UseCaseWithTracing) List(arg0 context.Context, arg1 query.ListIn) (l1 query.ListOut, err error) {
-	const op = "user.UseCase.List"
-	l1, err = _d._base.List(arg0, arg1)
-	if err != nil {
-		err = fmt.Errorf("%s: %w", op, err)
-	}
-	return
-}
-
 func (_d *UseCaseWithTracing) Login(arg0 context.Context, arg1 command.LoginIn) (l1 command.LoginOut, err error) {
 	const op = "user.UseCase.Login"
 	l1, err = _d._base.Login(arg0, arg1)
@@ -59,6 +50,15 @@ func (_d *UseCaseWithTracing) Read(arg0 context.Context, arg1 query.ReadIn) (r1 
 func (_d *UseCaseWithTracing) Register(arg0 context.Context, arg1 command.RegisterIn) (r1 command.RegisterOut, err error) {
 	const op = "user.UseCase.Register"
 	r1, err = _d._base.Register(arg0, arg1)
+	if err != nil {
+		err = fmt.Errorf("%s: %w", op, err)
+	}
+	return
+}
+
+func (_d *UseCaseWithTracing) Search(arg0 context.Context, arg1 query.SearchIn) (s1 query.SearchOut, err error) {
+	const op = "user.UseCase.Search"
+	s1, err = _d._base.Search(arg0, arg1)
 	if err != nil {
 		err = fmt.Errorf("%s: %w", op, err)
 	}

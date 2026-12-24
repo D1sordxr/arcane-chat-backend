@@ -56,26 +56,35 @@ func (s *UserStore) Save(ctx context.Context, user domainUser.User) error {
 	return nil
 }
 
-func (s *UserStore) All(ctx context.Context) ([]domainUser.User, error) {
-	const op = "postgres.UserStore.All"
+func (s *UserStore) Search(ctx context.Context, filter domainUser.SearchFilter) ([]domainUser.Summary, error) {
+	const op = "postgres.UserStore.Search"
 
 	const query = `
-		SELECT
-			id, email, password, username, created_at, updated_at
+		SELECT id, username
 		FROM users
-		ORDER BY username`
+		WHERE (strpos(lower(username), lower($1)) > 0 OR email = lower($1))
+			AND (lower(username), id) > (lower($2), $3)
+		ORDER BY lower(username), id
+		LIMIT $4`
 
-	rows, err := s.q.GetExecutor(ctx).Query(ctx, query)
+	rows, err := s.q.GetExecutor(ctx).Query(
+		ctx,
+		query,
+		filter.Query,
+		filter.Cursor.Username,
+		filter.Cursor.UserID,
+		filter.Limit,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 	defer rows.Close()
 
-	var users []domainUser.User
+	users := make([]domainUser.Summary, 0, filter.Limit)
 	for rows.Next() {
-		user, scanErr := scanUser(rows)
-		if scanErr != nil {
-			return nil, fmt.Errorf("%s: %w", op, scanErr)
+		var user domainUser.Summary
+		if err = rows.Scan(&user.UserID, &user.Username); err != nil {
+			return nil, fmt.Errorf("%s: %w", op, err)
 		}
 
 		users = append(users, user)

@@ -6,7 +6,7 @@ toolchain go1.27.0
 
 require (
 	buf.build/go/protovalidate v1.4.1
-	github.com/D1sordxr/arcane-chat-contracts v0.2.0
+	github.com/D1sordxr/arcane-chat-contracts v0.3.0
 	github.com/D1sordxr/packages v1.0.0
 	github.com/go-audio/audio v1.0.0
 	github.com/go-audio/wav v1.1.0

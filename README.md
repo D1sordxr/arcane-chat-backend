@@ -36,7 +36,7 @@ flowchart LR
 3. `outbox-processor` wakes immediately via `OutboxListener` (`LISTEN outbox_events` with auto-reconnect) backed by a fallback poll ticker (`OUTBOX_POLL_INTERVAL`, default `200ms`, `10s` in cluster). It drains pending rows in batches (`OUTBOX_BATCH_SIZE`, default `100`) into the `chat:events` Redis Stream (`MAXLEN ~ 10000`) via pipelined `XADD` and batched `UPDATE`. A separate `outbox.Cleaner` periodically purges `processed` rows older than `OUTBOX_CLEANUP_RETENTION` (`24h`) in batches (`1000`) using the partial index `idx_outbox_processed_updated_at`.
 4. Every `ws-server` replica reads the whole stream and pushes each message to its locally connected members. A message that arrived at replica A reaches a client on replica B, so the Gateway needs no sticky sessions.
 
-The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts) (`v0.2.0`): `.proto` files with `google.api.http` annotations and `protovalidate` rules, generating both the gRPC server and the `grpc-gateway` HTTP surface (and an OpenAPI v2 spec; [arcane-chat-frontend](https://github.com/D1sordxr/arcane-chat-frontend) currently uses hand-written TypeScript types).
+The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/arcane-chat-contracts) (`v0.3.0`): `.proto` files with `google.api.http` annotations and `protovalidate` rules, generating both the gRPC server and the `grpc-gateway` HTTP surface (and an OpenAPI v2 spec; [arcane-chat-frontend](https://github.com/D1sordxr/arcane-chat-frontend) currently uses hand-written TypeScript types).
 
 ## Design decisions
 
@@ -46,7 +46,8 @@ The API contract lives in [arcane-chat-contracts](https://github.com/D1sordxr/ar
 - **Idempotent sends.** Both `SendMessage` and `SendVoiceMessage` require a client-generated UUID `idempotency_key` backed by a partial unique index `(user_id, idempotency_key)`, so retries cannot create duplicates.
 - **Voice without proxying bytes.** `api` keeps two MinIO clients: an internal `Connection` (`MINIO_ENDPOINT`) for health checks (`ListBuckets`: a failure at startup stops the process, later failures of the 30s check are only logged, so text messaging survives a MinIO restart) and an offline `NewSigner` (`MINIO_PUBLIC_ENDPOINT`, `MINIO_PUBLIC_USE_SSL`, explicit `MINIO_REGION`, default `us-east-1`) that computes SigV4 presigned `PUT` URLs (15-minute TTL, bucket `voices`) locally without querying the public host over DNS. The URL signs the `Content-Type` and `Content-Length` validated by `CreateVoiceUpload` (`audio/webm`, `audio/ogg`, `audio/wav` or `audio/mpeg`, up to 10 MiB), so MinIO answers `403` to a `PUT` with any other type or size; the client sends the declared type verbatim, without a `;codecs=` suffix. The browser uploads directly to MinIO and `SendVoiceMessage` passes the object key, which must be a `<chat_id>/<uuid>` key of the same chat.
 - **Fan-out, not load balancing.** The Redis Stream is read by every `ws-server` replica rather than shared through one consumer group that would split messages across replicas.
-- **Cursor pagination** by `int64` cursor; no offsets.
+- **Cursor pagination**, no offsets: messages by `int64` id, user search by an opaque string cursor over `(lower(username), id)`. The chat list is returned whole.
+- **User search instead of a user list.** `GET /v1/users?query=` matches a part of the username or a full email, both case-insensitive, and never returns email. Usernames are not unique, so searching by the full email is the way to tell namesakes apart.
 - **Errors as gRPC statuses.** Domain errors map to codes in one interceptor; validation failures carry `BadRequest` field violations rendered as JSON by the gateway.
 - **Request correlation.** The gateway accepts or generates `X-Request-Id`, propagates it to gRPC metadata, and returns it so HTTP and gRPC logs share one ID.
 - **Shared infrastructure package.** Logging, app runner, PostgreSQL, Redis, and HTTP server helpers are imported from [D1sordxr/packages](https://github.com/D1sordxr/packages) (`v1.0.0`).
@@ -113,7 +114,7 @@ make install-tools     # install gowrap, mockgen, ifacemaker into ./bin
 make generate          # regenerate mocks, interfaces, and tracing wrappers
 ```
 
-SQL migrations live in [migrations](migrations) (5 embedded `goose` files, latest `20261219140000_add_outbox_processed_cleanup_index.sql` adding `idx_outbox_processed_updated_at`). Integration tests in [tests/integration](tests/integration) spin up PostgreSQL, Redis, and MinIO (the image digest pinned in `arcane-chat-deploy`) via `testcontainers-go` and cover store constraints, idempotency, cursor pagination, commit-only `LISTEN/NOTIFY` and batched cleanup (`outbox_features_test.go`), rejection of voice uploads with a wrong type or size (`voice_upload_test.go`), Redis Streams fan-out, and a two-replica WebSocket E2E flow.
+SQL migrations live in [migrations](migrations) (5 embedded `goose` files, latest `20261219140000_add_outbox_processed_cleanup_index.sql` adding `idx_outbox_processed_updated_at`). Integration tests in [tests/integration](tests/integration) spin up PostgreSQL, Redis, and MinIO (the image digest pinned in `arcane-chat-deploy`) via `testcontainers-go` and cover store constraints, idempotency, cursor pagination, user search (`user_search_test.go`), commit-only `LISTEN/NOTIFY` and batched cleanup (`outbox_features_test.go`), rejection of voice uploads with a wrong type or size (`voice_upload_test.go`), Redis Streams fan-out, and a two-replica WebSocket E2E flow.
 
 ## Containers & CI
 
@@ -133,7 +134,7 @@ SQL migrations live in [migrations](migrations) (5 embedded `goose` files, lates
 | `POST` | `/v1/auth/login` | `UserService.Login` — sets the auth cookie (rate-limited) |
 | `POST` | `/v1/auth/logout` | `UserService.Logout` — clears the auth cookie |
 | `GET` | `/v1/auth/me` | `UserService.GetCurrentUser` |
-| `GET` | `/v1/users` | `UserService.ListUsers` |
+| `GET` | `/v1/users` | `UserService.SearchUsers` — `query` (2–254 characters), `limit` (default 20, max 100), `cursor` |
 | `POST` | `/v1/chats` | `ChatService.CreateChat` |
 | `GET` | `/v1/chats` | `ChatService.ListChatPreviews` |
 | `POST` | `/v1/chats/{chat_id}/members` | `ChatService.AddMember` |

@@ -18,6 +18,7 @@ import (
 )
 
 type stubUserUseCase struct {
+	searchFn  func(ctx context.Context, in query.SearchIn) (query.SearchOut, error)
 	chatIDsFn func(ctx context.Context, in query.ChatIDsIn) (query.ChatIDsOut, error)
 }
 
@@ -33,8 +34,8 @@ func (s *stubUserUseCase) Read(context.Context, query.ReadIn) (query.ReadOut, er
 	return query.ReadOut{}, nil
 }
 
-func (s *stubUserUseCase) List(context.Context, query.ListIn) (query.ListOut, error) {
-	return query.ListOut{}, nil
+func (s *stubUserUseCase) Search(ctx context.Context, in query.SearchIn) (query.SearchOut, error) {
+	return s.searchFn(ctx, in)
 }
 
 func (s *stubUserUseCase) ChatIDs(ctx context.Context, in query.ChatIDsIn) (query.ChatIDsOut, error) {

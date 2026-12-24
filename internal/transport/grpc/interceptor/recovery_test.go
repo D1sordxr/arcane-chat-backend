@@ -21,7 +21,7 @@ func TestRecoveryConvertsPanicToInternalStatus(t *testing.T) {
 	_, err := unary(
 		context.Background(),
 		nil,
-		&grpc.UnaryServerInfo{FullMethod: "/arcanechat.v1.UserService/ListUsers"},
+		&grpc.UnaryServerInfo{FullMethod: "/arcanechat.v1.UserService/SearchUsers"},
 		func(context.Context, any) (any, error) {
 			panic("boom")
 		},

@@ -12,8 +12,8 @@ github.com/AdaLogics/go-fuzz-headers v0.0.0-20240806141605-e8a1dd7889d6 h1:He8af
 github.com/AdaLogics/go-fuzz-headers v0.0.0-20240806141605-e8a1dd7889d6/go.mod h1:8o94RPi1/7XTJvwPpRSzSUedZrtlirdB3r9Z20bi2f8=
 github.com/Azure/go-ansiterm v0.0.0-20261006220739-8c912ac31dd4 h1:m2xcjRABtG288vnlV3U/PKh/HnPURxZp50RKNUwBxM8=
 github.com/Azure/go-ansiterm v0.0.0-20261006220739-8c912ac31dd4/go.mod h1:MTUE7ZuZO89FAtAwozGg6AWD83pcdefnEq5gF82MB8s=
-github.com/D1sordxr/arcane-chat-contracts v0.2.0 h1:pC+q94UdloM8ndnltlyP6rnvX1PKd/n0kAbo2nmVJVU=
-github.com/D1sordxr/arcane-chat-contracts v0.2.0/go.mod h1:V0ljv5q8FjEn+NicQS35r+dQ3Mh8CEHR8wGP0B5N6ZI=
+github.com/D1sordxr/arcane-chat-contracts v0.3.0 h1:kuEVBFAQEnpZ2AupBBXaee/sLn2WEEQtlWleJ8H3rUU=
+github.com/D1sordxr/arcane-chat-contracts v0.3.0/go.mod h1:V0ljv5q8FjEn+NicQS35r+dQ3Mh8CEHR8wGP0B5N6ZI=
 github.com/D1sordxr/packages v1.0.0 h1:+SoPJGBKPqw32O77Lqpgro73NAoTH1kElFcBOAVFy/4=
 github.com/D1sordxr/packages v1.0.0/go.mod h1:Mu3MBHiRdn2HwjuLXOMCwtkz4SdNJROWqAuK+h3aXWI=
 github.com/Microsoft/go-winio v0.6.4 h1:kJF2pamtYCWXf0xAT8sAkwKC0pMl2HYBrRPHAqyUc+g=

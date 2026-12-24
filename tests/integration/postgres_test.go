@@ -55,14 +55,6 @@ func TestPostgresUserStoreLifecycleAndConstraints(t *testing.T) {
 		t.Fatalf("missing ByEmail() err = %v, want %v", err, domainUser.ErrDoesNotExist)
 	}
 
-	all, err := userStore.All(ctx)
-	if err != nil {
-		t.Fatalf("All() err = %v", err)
-	}
-	if len(all) != 2 || all[0].Username != "alice" || all[1].Username != "bob" {
-		t.Errorf("All() = %+v, want [alice, bob]", all)
-	}
-
 	if err = userStore.ValidateByID(ctx, alice.UserID); err != nil {
 		t.Errorf("ValidateByID(alice) err = %v", err)
 	}

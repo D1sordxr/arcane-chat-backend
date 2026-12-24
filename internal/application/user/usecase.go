@@ -17,7 +17,7 @@ type UseCaseImpl struct {
 	login    *command.Login
 
 	read    *query.Read
-	list    *query.List
+	search  *query.Search
 	chatIDs *query.ChatIDs
 }
 
@@ -33,7 +33,7 @@ func NewUseCase(
 		login:    command.NewLogin(provider, tokens),
 
 		read:    query.NewRead(reader),
-		list:    query.NewList(reader),
+		search:  query.NewSearch(reader),
 		chatIDs: query.NewChatIDs(chatIDsReader),
 	}
 }
@@ -50,8 +50,8 @@ func (u *UseCaseImpl) Read(ctx context.Context, in query.ReadIn) (query.ReadOut,
 	return u.read.Handle(ctx, in)
 }
 
-func (u *UseCaseImpl) List(ctx context.Context, in query.ListIn) (query.ListOut, error) {
-	return u.list.Handle(ctx, in)
+func (u *UseCaseImpl) Search(ctx context.Context, in query.SearchIn) (query.SearchOut, error) {
+	return u.search.Handle(ctx, in)
 }
 
 func (u *UseCaseImpl) ChatIDs(ctx context.Context, in query.ChatIDsIn) (query.ChatIDsOut, error) {

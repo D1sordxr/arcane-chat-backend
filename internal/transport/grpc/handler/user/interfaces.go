@@ -13,6 +13,6 @@ type useCase interface {
 	Register(ctx context.Context, in command.RegisterIn) (command.RegisterOut, error)
 	Login(ctx context.Context, in command.LoginIn) (command.LoginOut, error)
 	Read(ctx context.Context, in query.ReadIn) (query.ReadOut, error)
-	List(ctx context.Context, in query.ListIn) (query.ListOut, error)
+	Search(ctx context.Context, in query.SearchIn) (query.SearchOut, error)
 	ChatIDs(ctx context.Context, in query.ChatIDsIn) (query.ChatIDsOut, error)
 }
